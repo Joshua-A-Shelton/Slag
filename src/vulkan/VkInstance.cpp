@@ -286,6 +286,7 @@ const char* baselineFailure(const DeviceQuery& query, bool allowSoftwareDevices)
     const FeatureCheck featureChecks[] = {
         {query.features13.dynamicRendering, "dynamicRendering"},
         {query.features13.synchronization2, "synchronization2"},
+        {query.features13.shaderDemoteToHelperInvocation, "shaderDemoteToHelperInvocation"}, // ADR 0034
         {query.features12.timelineSemaphore, "timelineSemaphore"},
         {query.features12.hostQueryReset, "hostQueryReset"},
         {deviceLimits.timestampComputeAndGraphics, "timestampComputeAndGraphics"}, // ADR 0051

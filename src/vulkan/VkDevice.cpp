@@ -345,6 +345,7 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
     features13.dynamicRendering = VK_TRUE;
     features13.synchronization2 = VK_TRUE;
     features13.maintenance4 = VK_TRUE;
+    features13.shaderDemoteToHelperInvocation = VK_TRUE; // discard as in D3D12 (ADR 0034)
     VkPhysicalDeviceVulkan12Features features12 = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
     features12.pNext = &features13;
     VkPhysicalDeviceVulkan11Features features11 = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES};

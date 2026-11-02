@@ -75,3 +75,11 @@ Packed strides need Vulkan's `scalarBlockLayout`, which Vulkan 1.4 makes
 mandatory; Slag enables it on every device (ADR 0012). Found by Crucible's
 shader toolchain (its ADR 0047), which builds with this flag.
 
+## Discard (2026-11-02)
+
+In D3D12, `discard` turns the lane into a helper: it writes nothing, but
+keeps running for its neighbours' derivatives. SPIR-V 1.6 calls that
+`OpDemoteToHelperInvocation`, which Slang emits for `discard` and which
+needs Vulkan's `shaderDemoteToHelperInvocation`. Vulkan 1.3 requires the
+feature; Slag enables it on every device (ADR 0012). Found by Crucible's
+alpha-tested materials (its ADR 0052).

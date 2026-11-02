@@ -46,5 +46,8 @@ again (roughly tens of milliseconds).
   D3D12 values through `BaseInstance` / `BaseVertex` (ADR 0047). Added in M3.
 - Vulkan: `scalarBlockLayout` (core 1.2, required by 1.4): SPIR-V buffers
   laid out by D3D12's rules (ADR 0034). Added in Crucible's M5 (2026-10-28).
+- Vulkan: `shaderDemoteToHelperInvocation` (core 1.3, required by 1.3):
+  `discard` as D3D12 defines it (ADR 0034). Added in Crucible's M5
+  (2026-11-02).
 - Both backends: every guaranteed (● and ◐) entry of
   `docs/format-support.md`, checked per format when devices are listed.

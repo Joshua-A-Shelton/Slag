@@ -743,6 +743,97 @@ void testMixedDepthStencil(slag::Backend backend)
     test.checkNoErrors();
 }
 
+// Discard (ADR 0034): a full-screen triangle whose pixel shader discards
+// the left half. Vulkan needs shaderDemoteToHelperInvocation for Slang's
+// discard; checkNoErrors catches its absence.
+void testDiscard(slag::Backend backend)
+{
+    TestInstance test(backend);
+    slag::GraphicsDevice* device = test.firstDevice();
+    REQUIRE(device);
+    REQUIRE(static_cast<bool>(device->initialize({})));
+    {
+        ShaderFiles vertexShader("FullScreen", "vertexMain");
+        ShaderFiles pixelShader("Discard", "pixelMain");
+        const slag::PixelFormat colorFormats[] = {slag::PixelFormat::R8G8B8A8Unorm};
+        slag::Pipeline* pipeline =
+            device
+                ->createGraphicsPipeline({.vertex = {.binaries = vertexShader.binaries, .entryPoint = "vertexMain"},
+                                          .pixel = {.binaries = pixelShader.binaries, .entryPoint = "pixelMain"},
+                                          .colorFormats = colorFormats,
+                                          .debugName = "discard"})
+                .value();
+        REQUIRE(pipeline);
+        constexpr uint32_t size = 32;
+        slag::Texture* target = device
+                                    ->createTexture2D({.format = slag::PixelFormat::R8G8B8A8Unorm,
+                                                       .width = size,
+                                                       .height = size,
+                                                       .usage = slag::TextureUsage::RenderTarget})
+                                    .value();
+        REQUIRE(target);
+        slag::AttachmentView* view = device->createAttachmentView({.texture = target}).value();
+        REQUIRE(view);
+        slag::CopyFootprint footprint = device->copyFootprint(target, 0);
+        slag::Buffer* readback =
+            device
+                ->createBuffer(
+                    {.size = footprint.size, .placement = slag::Placement::automatic(slag::MemoryKind::Readback)})
+                .value();
+        REQUIRE(readback);
+
+        slag::CommandBuffer* commandBuffer =
+            device->createCommandBuffer({.queueType = slag::CommandQueueType::Graphics}).value();
+        REQUIRE(static_cast<bool>(commandBuffer->begin()));
+        slag::TextureBarrier toTarget = {.syncBefore = slag::BarrierSync::None,
+                                         .syncAfter = slag::BarrierSync::RenderTarget,
+                                         .accessAfter = slag::BarrierAccess::RenderTarget,
+                                         .layoutBefore = slag::TextureLayout::Undefined,
+                                         .layoutAfter = slag::TextureLayout::RenderTarget,
+                                         .texture = target};
+        commandBuffer->barrier({}, {}, {&toTarget, 1});
+        const slag::ColorAttachment color = {.view = view,
+                                             .loadOp = slag::LoadOp::Clear,
+                                             .storeOp = slag::StoreOp::Store,
+                                             .clearValue = {.color = {0.0f, 0.0f, 0.0f, 1.0f}}};
+        commandBuffer->beginRendering({.colorAttachments = {&color, 1}});
+        commandBuffer->bindPipeline(pipeline);
+        commandBuffer->draw(3, 1);
+        commandBuffer->endRendering();
+        slag::TextureBarrier toCopy = {.syncBefore = slag::BarrierSync::RenderTarget,
+                                       .syncAfter = slag::BarrierSync::Copy,
+                                       .accessBefore = slag::BarrierAccess::RenderTarget,
+                                       .accessAfter = slag::BarrierAccess::CopySource,
+                                       .layoutBefore = slag::TextureLayout::RenderTarget,
+                                       .layoutAfter = slag::TextureLayout::CopySource,
+                                       .texture = target};
+        commandBuffer->barrier({}, {}, {&toCopy, 1});
+        commandBuffer->copyTextureToBuffer({readback, 0, footprint.rowPitch}, {.texture = target}, size, size);
+        REQUIRE(static_cast<bool>(commandBuffer->end()));
+        submitAndWait(device, commandBuffer);
+
+        const auto* pixels = static_cast<const uint8_t*>(readback->mappedData());
+        uint32_t wrong = 0;
+        for (uint32_t y = 0; y < size; ++y)
+        {
+            for (uint32_t x = 0; x < size; ++x)
+            {
+                const uint8_t expected = x < 16 ? 0 : 255;
+                wrong += pixels[y * footprint.rowPitch + x * 4] == expected ? 0 : 1;
+            }
+        }
+        CHECK(wrong == 0);
+
+        device->destroy(commandBuffer);
+        device->destroy(readback);
+        device->destroy(view);
+        device->destroy(target);
+        device->destroy(pipeline);
+    }
+    device->shutdown();
+    test.checkNoErrors();
+}
+
 } // namespace
 
 #ifdef SLAG_BACKEND_VULKAN
@@ -802,12 +893,22 @@ TEST_CASE("Vulkan: a triangle renders with +Y up into a cleared target")
 {
     testTriangle(slag::Backend::Vulkan);
 }
+
+TEST_CASE("Vulkan: discarded pixels write nothing")
+{
+    testDiscard(slag::Backend::Vulkan);
+}
 #endif
 
 #ifdef SLAG_BACKEND_D3D12
 TEST_CASE("D3D12: a triangle renders with +Y up into a cleared target")
 {
     testTriangle(slag::Backend::D3D12);
+}
+
+TEST_CASE("D3D12: discarded pixels write nothing")
+{
+    testDiscard(slag::Backend::D3D12);
 }
 #endif
 
