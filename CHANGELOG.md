@@ -2,6 +2,14 @@
 
 Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
+## 1.1.1 — 2026-11-02
+
+### Changed
+
+- Vulkan devices enable `shaderDemoteToHelperInvocation` (required by
+  Vulkan 1.3) and the baseline checks it, so `discard` works as in D3D12:
+  Slang compiles it to SPIR-V's demote-to-helper (ADRs 0012, 0034).
+
 ## 1.1.0 — 2026-10-29
 
 ### Changed
