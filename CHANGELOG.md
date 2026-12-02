@@ -2,6 +2,17 @@
 
 Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
+## 1.1.2 — 2026-12-02
+
+### Changed
+
+- `Swapchain::waitForNextFrame` on D3D12 waits until frame N − n has been
+  shown, as Vulkan's `present_wait` does, in every present mode: under
+  Mailbox, D3D12 no longer lets frames through in bursts (ADR 0057's
+  amendment).
+- The default max frame latency is 1 on both backends (was 2 on Vulkan):
+  the least latency by default. Set 2 for the CPU and GPU to overlap.
+
 ## 1.1.1 — 2026-11-02
 
 ### Changed
