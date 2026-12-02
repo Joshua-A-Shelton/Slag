@@ -168,7 +168,7 @@ struct SwapchainImpl : SwapchainCommon
     uint32_t nextPresentSlot = 0;
     // Frame latency (ADR 0057).
     uint64_t presentId = 0;
-    uint32_t maxFrameLatency = 2;
+    uint32_t maxFrameLatency = 1;
 };
 
 struct AttachmentViewImpl : AttachmentViewCommon

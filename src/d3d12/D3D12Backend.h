@@ -158,6 +158,14 @@ struct SwapchainImpl : SwapchainCommon
     IDXGISwapChain4* swapchain = nullptr;
     HWND window = nullptr;
     HANDLE frameLatencyWaitable = nullptr;
+    // Frame pacing as Vulkan's present_wait (ADR 0057's amendment): the
+    // frames allowed in flight (1 by default, as on Vulkan), the swapchain's
+    // present count after the last present, and the window's output, for
+    // vertical blanks (found again now and then: the window moves).
+    uint32_t maxFrameLatency = 1;
+    UINT presented = 0;
+    IDXGIOutput* output = nullptr;
+    uint32_t outputUses = 0;
     bool tearing = false; // DXGI_FEATURE_PRESENT_ALLOW_TEARING
     UINT flags = 0;       // DXGI_SWAP_CHAIN_FLAG_*, kept for ResizeBuffers
 };

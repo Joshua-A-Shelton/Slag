@@ -165,6 +165,8 @@ Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* common, const Swa
     // No exclusive fullscreen (ADR 0059).
     instance.factory->MakeWindowAssociation(swapchain->window, DXGI_MWA_NO_ALT_ENTER);
     swapchain->frameLatencyWaitable = swapchain->swapchain->GetFrameLatencyWaitableObject();
+    // Slag's default, as on Vulkan (ADR 0057's amendment): said, not left to DXGI.
+    swapchain->swapchain->SetMaximumFrameLatency(swapchain->maxFrameLatency);
 
     Status status = setColorSpace(device, *swapchain, desc.colorSpace);
     if (status == Status::Ok)
@@ -189,6 +191,7 @@ void destroySwapchain(GraphicsDeviceCommon* common, SwapchainCommon* object)
     {
         CloseHandle(swapchain->frameLatencyWaitable);
     }
+    release(swapchain->output);
     release(swapchain->swapchain);
     destroyObject(device.instance, swapchain);
 }
@@ -199,6 +202,7 @@ Result<void> reconfigureSwapchain(SwapchainCommon* object, const SwapchainReconf
     GraphicsDeviceImpl& device = deviceOf(object);
     // Buffer references go before ResizeBuffers (ADR 0058).
     releaseImages(device, *swapchain);
+    release(swapchain->output); // found again: the window may be elsewhere now
     HRESULT result = swapchain->swapchain->ResizeBuffers(desc.minImageCount, desc.width, desc.height,
                                                          toDxgiFormat(desc.format), swapchain->flags);
     Status status = toStatus(device, result);
@@ -234,6 +238,7 @@ Result<void> presentImage(CommandQueueCommon*, SwapchainCommon* object, PresentM
     {
         return toStatus(device, result);
     }
+    swapchain->swapchain->GetLastPresentCount(&swapchain->presented);
     // D3D12 scales instead of failing, so compare with the window (ADR 0058).
     RECT client = {};
     if (GetClientRect(swapchain->window, &client))
@@ -342,18 +347,93 @@ void setHdrMetadata(SwapchainCommon* object, const HdrMetadata& metadata)
 
 void setMaxFrameLatency(SwapchainCommon* object, uint32_t frames)
 {
-    static_cast<SwapchainImpl*>(object)->swapchain->SetMaximumFrameLatency(frames);
+    auto* swapchain = static_cast<SwapchainImpl*>(object);
+    swapchain->maxFrameLatency = frames;
+    swapchain->swapchain->SetMaximumFrameLatency(frames);
 }
 
+namespace {
+
+uint64_t nowNs()
+{
+    LARGE_INTEGER counter = {}, frequency = {};
+    QueryPerformanceCounter(&counter);
+    QueryPerformanceFrequency(&frequency);
+    return static_cast<uint64_t>(static_cast<double>(counter.QuadPart) * 1e9 / static_cast<double>(frequency.QuadPart));
+}
+
+// The output the window is on, for its vertical blanks; found again every
+// 120 uses, as the window may have moved to another. Null where there's
+// none (WARP).
+IDXGIOutput* outputOf(SwapchainImpl& swapchain)
+{
+    if (swapchain.output == nullptr || ++swapchain.outputUses >= 120)
+    {
+        release(swapchain.output);
+        swapchain.outputUses = 0;
+        if (FAILED(swapchain.swapchain->GetContainingOutput(&swapchain.output)))
+        {
+            swapchain.output = nullptr;
+        }
+    }
+    return swapchain.output;
+}
+
+} // namespace
+
+// As Vulkan's present_wait (ADR 0057's amendment): returns once frame
+// N - n has been shown, N the frames presented and n the max frame latency,
+// whatever the present mode. The waitable keeps the queue to n; then the
+// frame statistics say which present the display last showed, looked at
+// again after each vertical blank. Under Mailbox the waitable alone lets
+// frames through as soon as a newer one replaces them, so frames came in
+// bursts; Fifo and Immediate frames are mostly shown by then already.
+// Without statistics, one vertical blank stands in; without an output
+// (WARP), nothing more is waited for. At most a few vertical blanks are
+// waited, so a window whose frames aren't shown (minimized) can't hang it.
 Result<void> waitForNextFrame(SwapchainCommon* object, uint64_t timeoutNs)
 {
     auto* swapchain = static_cast<SwapchainImpl*>(object);
+    const uint64_t start = nowNs();
     uint64_t milliseconds = timeoutNs / 1'000'000 + (timeoutNs % 1'000'000 != 0 ? 1 : 0);
     DWORD timeout = timeoutNs == UINT64_MAX    ? INFINITE
                     : milliseconds >= INFINITE ? INFINITE - 1
                                                : static_cast<DWORD>(milliseconds);
     DWORD waited = WaitForSingleObjectEx(swapchain->frameLatencyWaitable, timeout, TRUE);
-    return waited == WAIT_OBJECT_0 ? Status::Ok : waited == WAIT_TIMEOUT ? Status::Timeout : Status::Unsupported;
+    if (waited != WAIT_OBJECT_0)
+    {
+        return waited == WAIT_TIMEOUT ? Status::Timeout : Status::Unsupported;
+    }
+    if (swapchain->presented < swapchain->maxFrameLatency)
+    {
+        return {};
+    }
+    const UINT target = swapchain->presented - swapchain->maxFrameLatency + 1;
+    constexpr uint32_t maxBlanks = 4;
+    for (uint32_t blanks = 0;; ++blanks)
+    {
+        DXGI_FRAME_STATISTICS statistics = {};
+        const HRESULT result = swapchain->swapchain->GetFrameStatistics(&statistics);
+        if (SUCCEEDED(result) && statistics.PresentCount >= target)
+        {
+            return {};
+        }
+        IDXGIOutput* output = outputOf(*swapchain);
+        if (output == nullptr || blanks == maxBlanks)
+        {
+            return {};
+        }
+        if (timeoutNs != UINT64_MAX && nowNs() - start >= timeoutNs)
+        {
+            return Status::Timeout;
+        }
+        output->WaitForVBlank();
+        // No statistics at all (not a disjoint moment): the one vertical blank stands in.
+        if (FAILED(result) && result != DXGI_ERROR_FRAME_STATISTICS_DISJOINT)
+        {
+            return {};
+        }
+    }
 }
 
 } // namespace slag::d3d12
