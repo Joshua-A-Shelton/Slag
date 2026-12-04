@@ -72,8 +72,7 @@ root constant buffer at `register(b1)`, and get 128 bytes of push constants
 ## Metal as a first-class backend (a 2.0)
 
 - Scope: macOS (Apple silicon; Metal 4 APIs from macOS 26), CLAUDE.md §3
-  and ADR 0070. Hosted GitHub macOS runners have Apple GPUs, so Metal tests
-  could run in hosted CI.
+  and ADR 0070. Hosted CI can't test Metal 4 (see "Hosted runners").
 - Shaders: a metallib `ShaderFormat` via the converter; heap indices
   unchanged.
 - Indirect: multi-draw and draw-count indirect become capabilities (false on
@@ -86,6 +85,27 @@ root constant buffer at `register(b1)`, and get 128 bytes of push constants
   memory and `GpuUpload` were designed in. The render graph is unaffected.
 - §5's rule stays: anything a backend lacks is a capability, never
   emulation.
+
+## Hosted runners (probed 2026-12-04)
+
+A temporary workflow on GitHub's arm64 `macos-15` (15.8.2) and `macos-26`
+(26.7.2) runners; `macos-14` didn't run. Both report the same device,
+"Apple Paravirtual device":
+
+- Runs real work: a compute dispatch reading its input through a GPU
+  address stored in an argument buffer gave the right results.
+- Argument Buffers Tier 2, unified memory, `MTLGPUFamilyMac2`; **not**
+  `Apple7`+ or `Metal3`; no ray tracing. 3.5 GB max buffer.
+- **No Metal 4:** on macOS 26 the MTL4 entry points exist, but
+  `makeMTL4CommandQueue()` returns nil.
+
+So hosted CI can test only a backend written on the pre-Metal 4 API,
+which changes the mapping above: no suspending/resuming passes across
+command buffers (a parallel render encoder covers threads within one
+command buffer only), and residency and hazards are handled the older way.
+A Metal 4 backend needs real Apple silicon (a Mac, or a rented one).
+Whether Metal Shader Converter output runs on a device without `Metal3`
+is unchecked.
 
 ## Sources
 
