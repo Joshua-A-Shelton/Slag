@@ -26,6 +26,11 @@ struct NativeWindow {
   object in the API. Recreation reuses the surface internally.
 - Presentation support is checked at swapchain creation (ADR 0013).
 - The window must outlive the swapchain. Slag doesn't watch window events.
+- `WindowKind` values from 0x80 up are reserved for external backends
+  (added 2026-12-03), as `Backend` (ADR 0065) and `ShaderFormat` (ADR 0036)
+  values are: a backend with no windows defines its own kind and what
+  `NativeWindow`'s fields hold for it. D3D12 and Vulkan reject them like
+  any kind they don't support.
 
 ## Cut
 

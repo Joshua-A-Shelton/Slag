@@ -14,6 +14,8 @@ class AttachmentView;
 class CommandQueue;
 class Texture;
 
+// Values from 0x80 up are reserved for external backends, which define what
+// NativeWindow's fields hold for them (ADR 0055).
 enum class WindowKind : uint8_t
 {
     Win32,

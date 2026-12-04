@@ -2,6 +2,13 @@
 
 Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
+## Unreleased
+
+### Added
+
+- `WindowKind` values from 0x80 up are reserved for external backends, as
+  `Backend` and `ShaderFormat` values are (ADR 0055).
+
 ## 1.1.2 — 2026-12-02
 
 ### Changed
