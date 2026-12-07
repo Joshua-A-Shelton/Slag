@@ -11,16 +11,55 @@ Slag's contract: shaders index `ResourceDescriptorHeap[i]` /
 root constant buffer at `register(b1)`, and get 128 bytes of push constants
 (ADRs 0003, 0034, 0044).
 
-- **Slang's Metal target (2026.18.2) can't keep it.** `tests/shaders`
-  FillBuffer, RootConstants, and DescriptorKinds fail: "uses features that
-  are not available … for 'metal' compilation target", at
-  `ResourceDescriptorHeap[...]`. Slang's `DescriptorHandle<T>` compiles for
-  both targets, but means a heap index on D3D12 (`uint2`, `.x` indexes
-  `ResourceDescriptorHeap`) and the resource itself on Metal (`uint device*`
-  in the push data): Metal shaders would want pointers or resource IDs
-  where Slag hands out slot indices. `register(b1)` survives
-  (`[[buffer(1)]]`, push constants at `[[buffer(2)]]`).
-- **Apple's Metal Shader Converter (DXIL → metallib) can.** It lists SM 6.6
+- **Slang's Metal target can't compile the contract as written.** At
+  `ResourceDescriptorHeap[...]` it fails ("uses features that are not
+  available … for 'metal' compilation target"), and building a handle from
+  heap bits (`Texture2D.Handle(uint2)`) is also rejected.
+- **Slang's Metal target keeps the slot contract through accessors
+  (preferred, verified 2026-12-07).** Shaders call small functions instead
+  of indexing the heaps; `__target_switch` makes them
+  `ResourceDescriptorHeap[slot]` on D3D12 and Vulkan (output unchanged) and
+  an index into a table of handles on Metal:
+
+  ```slang
+  struct TextureEntry { Texture2D<float4>.Handle handle; };
+  StructuredBuffer<TextureEntry> metalTextures : register(t0);
+  Texture2D<float4> slotTexture2D(uint slot)
+  {
+      __target_switch
+      {
+      case metal: return *metalTextures[slot].handle;
+      default: return ResourceDescriptorHeap[slot];
+      }
+  }
+  ```
+
+  Every Metal entry is 8 bytes: a texture's or sampler's `gpuResourceID`, a
+  buffer's GPU address. A Metal backend would keep each heap as one buffer
+  of these entries (written by the `write*` functions) and bind the
+  resource heap as every resource table, the sampler heap as the sampler
+  table. The C++ API and slot indices are unchanged. Findings:
+  - Metal accepts device pointers only to structs: `StructuredBuffer<T.Handle>`
+    becomes `texture2d device*` or `uint device* device*`, which Metal rejects
+    as a kernel argument or a struct field. Wrapping each handle in a
+    one-field struct (`TextureEntry`) works. A Slang limitation, worth
+    reporting upstream.
+  - `register(tN)` / `register(bN)` pin Metal `[[buffer(N)]]` indices (one
+    index space): the tables must not collide with the push constants and
+    `b1`. Unused tables vanish from HLSL and SPIR-V output.
+  - Verified on the hosted `macos-15` runner (Apple Paravirtual device,
+    no `Metal3` family): one compute shader sampling a texture through a
+    sampler, reading a `ByteAddressBuffer`, and writing a
+    `RWByteAddressBuffer`, all from slots, gave correct results. SPIR-V
+    passes `spirv-val`.
+  - Costs: shaders that target Metal must use the accessors (a Slag shader
+    module, one function per resource kind unless generics cover it; names
+    to be decided). A Metal buffer entry is a bare pointer, so its size is
+    lost (no `GetDimensions`, no bounds); formatted buffers need texture
+    buffers in a texture table.
+  - Open-source, no new tool, works on every OS Slag builds on.
+- **Apple's Metal Shader Converter (DXIL → metallib) probably keeps the
+  contract unchanged** (not chosen; unverified). It lists SM 6.6
   "Dynamic resources"; WWDC23 session 10124 describes a top-level argument
   buffer laid out to "match your root signature", into which you "may also
   embed raw buffers and 32-bit constants". Slag's Metal backend would keep
@@ -73,8 +112,8 @@ root constant buffer at `register(b1)`, and get 128 bytes of push constants
 
 - Scope: macOS (Apple silicon; Metal 4 APIs from macOS 26), CLAUDE.md §3
   and ADR 0070. Hosted CI can't test Metal 4 (see "Hosted runners").
-- Shaders: a metallib `ShaderFormat` via the converter; heap indices
-  unchanged.
+- Shaders: a Metal `ShaderFormat` from Slang's Metal target, with slot
+  accessors; heap indices unchanged.
 - Indirect: multi-draw and draw-count indirect become capabilities (false on
   Metal), plus a portable GPU-driven object prepared outside a render pass
   and executed inside one: D3D12 `ExecuteIndirect`, Vulkan
@@ -104,12 +143,14 @@ which changes the mapping above: no suspending/resuming passes across
 command buffers (a parallel render encoder covers threads within one
 command buffer only), and residency and hazards are handled the older way.
 A Metal 4 backend needs real Apple silicon (a Mac, or a rented one).
-Whether Metal Shader Converter output runs on a device without `Metal3`
-is unchecked.
+Slang's Metal output with slot accessors runs on these runners (see
+"Shader contract"); whether Metal Shader Converter output does is
+unchecked.
 
 ## Sources
 
-Local `slangc` 2026.18.2 runs (`-target metal`, `-target hlsl`); Apple's
+Local `slangc` 2026.18.2 runs (`-target metal`, `-target hlsl`, `-target
+spirv`); temporary probe workflows on hosted macOS runners; Apple's
 Metal Shader Converter page and WWDC23 session 10124; Apple documentation
 (JSON) for `MTL4RenderEncoderOptions`, `MTL4CommandEncoder`,
 `MTL4ComputeCommandEncoder`, `MTLRenderCommandEncoder`,
