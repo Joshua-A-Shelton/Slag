@@ -133,7 +133,7 @@ struct SamplerDescriptor
     AddressMode addressU = AddressMode::Wrap;
     AddressMode addressV = AddressMode::Wrap;
     AddressMode addressW = AddressMode::Wrap;
-    float mipLodBias = 0.0f;    // within +-limits::maxSamplerLodBias
+    float mipLodBias = 0.0f;    // within +-limits::maxSamplerLodBias; nonzero needs samplerLodBias
     uint32_t maxAnisotropy = 1; // 1 (off) to limits::maxAnisotropy
     bool compareEnable = false;
     CompareOp compareOp = CompareOp::Never;

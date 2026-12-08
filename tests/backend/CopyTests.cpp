@@ -196,9 +196,9 @@ std::vector<TextureCase> textureCases()
     std::vector<TextureCase> cases;
     cases.push_back({"1D",
                      [](slag::GraphicsDevice* d) {
-                         return d->createTexture1D({.format = PixelFormat::R8G8B8A8Unorm, .width = 100, .mipCount = 2});
+                         return d->createTexture1D({.format = PixelFormat::R8G8B8A8Unorm, .width = 100});
                      },
-                     2,
+                     1,
                      1,
                      {TexturePlane::Color},
                      4});

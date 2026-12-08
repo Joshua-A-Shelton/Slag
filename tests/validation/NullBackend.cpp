@@ -68,6 +68,7 @@ Result<InstanceCommon*> createInstance(const InstanceDesc& desc, const HostAlloc
     capabilities.gpuUploadMemory = true;
     capabilities.maxBufferSize = 1ull << 40;
     capabilities.samplerReduction = true;
+    capabilities.samplerLodBias = true;
     capabilities.conservativeRasterization = true;
     capabilities.depthBounds = true;
     capabilities.sampleMask = true;

@@ -177,6 +177,10 @@ void validateTexture(GraphicsDeviceCommon* self, const TextureCreateInfo& info, 
                       (info.type != TextureType::Texture1D && info.type != TextureType::Texture1DArray &&
                        info.type != TextureType::Texture3D),
                   function, "depth formats need a 2D or cube texture type");
+    // Metal 1D textures have no mips and can't be rendered to (ADR 0021).
+    bool oneDimensional = info.type == TextureType::Texture1D || info.type == TextureType::Texture1DArray;
+    SLAG_VALIDATE(instance, !oneDimensional || info.mipCount == 1, function, "1D textures have one mip");
+    SLAG_VALIDATE(instance, !oneDimensional || !renderTarget, function, "1D textures can't be render targets");
     SLAG_VALIDATE(instance, !info.clearValue || renderTarget || depthStencil, function,
                   "a clear value needs RenderTarget or DepthStencil");
 

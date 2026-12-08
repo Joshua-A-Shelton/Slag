@@ -95,6 +95,8 @@ TEST_CASE("sampler descriptors")
     CHECK_VALIDATION(f, "minLod is above maxLod", f.device->writeSampler(0, {.minLod = 2.0f, .maxLod = 1.0f}));
     CHECK_VALIDATION(f, "comparison samplers use Standard reduction",
                      f.device->writeSampler(0, {.compareEnable = true, .reductionMode = ReductionMode::Minimum}));
+    f.common->capabilities.samplerLodBias = false;
+    CHECK_VALIDATION(f, "a nonzero mipLodBias is not supported", f.device->writeSampler(0, {.mipLodBias = 1.0f}));
     f.common->capabilities.samplerReduction = false;
     CHECK_VALIDATION(f, "min/max reduction is not supported",
                      f.device->writeSampler(0, {.reductionMode = ReductionMode::Maximum}));

@@ -33,7 +33,7 @@ void testTextureCreation(slag::Backend backend)
         REQUIRE(static_cast<bool>(result));
         textures.push_back(result.value());
     };
-    keep(device->createTexture1D({.format = PixelFormat::R8G8B8A8Unorm, .width = 256, .mipCount = 9}));
+    keep(device->createTexture1D({.format = PixelFormat::R8G8B8A8Unorm, .width = 256}));
     keep(device->createTexture1DArray(
         {.format = PixelFormat::R16G16B16A16Float, .width = 64, .layerCount = 4, .usage = TextureUsage::ShaderWrite}));
     keep(device->createTexture2D({.format = PixelFormat::R8G8B8A8Unorm,

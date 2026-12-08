@@ -29,6 +29,9 @@ SLAG_FLAGS(TextureUsage)
 //   (optional; only with RenderTarget or DepthStencil; D3D12 uses it, Vulkan
 //   ignores it), placement (GpuOnly memory only), debugName, userData.
 // Textures start in the Undefined layout with undefined contents.
+//
+// 1D textures and 1D arrays have one mip and no RenderTarget usage (Metal
+// has neither; ADR 0021).
 
 struct Texture1DDesc
 {

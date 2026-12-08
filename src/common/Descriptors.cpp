@@ -198,6 +198,8 @@ void validateSampler(GraphicsDeviceCommon* self, uint32_t index, const SamplerDe
                   "GraphicsDevice::writeSampler", "mipLodBias is outside +-%g", limits::maxSamplerLodBias);
     SLAG_VALIDATE(instance, descriptor.minLod <= descriptor.maxLod, "GraphicsDevice::writeSampler",
                   "minLod is above maxLod");
+    SLAG_VALIDATE(instance, descriptor.mipLodBias == 0.0f || self->capabilities.samplerLodBias,
+                  "GraphicsDevice::writeSampler", "a nonzero mipLodBias is not supported on \"%s\"", self->info.name);
     SLAG_VALIDATE(instance, descriptor.reductionMode == ReductionMode::Standard || self->capabilities.samplerReduction,
                   "GraphicsDevice::writeSampler", "min/max reduction is not supported on \"%s\"", self->info.name);
     SLAG_VALIDATE(instance, !descriptor.compareEnable || descriptor.reductionMode == ReductionMode::Standard,

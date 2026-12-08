@@ -123,6 +123,12 @@ TEST_CASE("texture descriptions")
     CHECK_VALIDATION(
         f, "depth formats need a 2D or cube texture type",
         (void)f.device->createTexture3D({.format = PixelFormat::D32Float, .width = 4, .height = 4, .depth = 4}));
+    CHECK_VALIDATION(
+        f, "1D textures have one mip",
+        (void)f.device->createTexture1D({.format = PixelFormat::R8G8B8A8Unorm, .width = 4, .mipCount = 2}));
+    CHECK_VALIDATION(f, "1D textures can't be render targets",
+                     (void)f.device->createTexture1DArray(
+                         {.format = PixelFormat::R8G8B8A8Unorm, .width = 4, .usage = TextureUsage::RenderTarget}));
     ClearValue clear;
     CHECK_VALIDATION(f, "a clear value needs RenderTarget or DepthStencil",
                      texture2D({.format = PixelFormat::R8G8B8A8Unorm, .width = 4, .height = 4, .clearValue = &clear}));

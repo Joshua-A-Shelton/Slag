@@ -23,13 +23,18 @@ placement.
 
 | Type | Size fields | Sample count | RenderTarget | DepthStencil | ShaderWrite | Clear value |
 |---|---|---|---|---|---|---|
-| 1D | width | — | ✓ | — | ✓ | ✓ |
-| 1D array | width, layers | — | ✓ | — | ✓ | ✓ |
+| 1D | width | — | — | — | ✓ | — |
+| 1D array | width, layers | — | — | — | ✓ | — |
 | 2D | width, height | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 2D array | width, height, layers | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 3D | width, height, depth | — | ✓ | — | ✓ | ✓ |
 | Cube | size (square faces) | — | ✓ | ✓ | ✓ | ✓ |
 | Cube array | size, cube count (layers = 6 × count) | — | ✓ | ✓ | ✓ | ✓ |
+
+1D textures and 1D arrays have exactly one mip and can't be render targets
+(changed 2026-12-07 for Metal, ADR 0074): Metal has no 1D mipmaps (MSL
+spec §6.13) and doesn't render to 1D textures. Rather than add a capability,
+the limit applies on every backend; games rarely use either.
 
 The clear value is optional and only accepted with RenderTarget or
 DepthStencil.
@@ -53,20 +58,26 @@ RenderTarget and DepthStencil are mutually exclusive.
 
 ## Other rules
 
-- Mip count is explicit; no "0 = full chain".
-- MSAA: 1, 2, 4, 8 samples; standard sample pattern
-  (`D3D12_STANDARD_MULTISAMPLE_PATTERN`); only with RenderTarget or
-  DepthStencil.
-- Optimal layout only.
-- Textures start in `UNDEFINED` layout with undefined contents (D3D12 uses
-  `CREATE_NOT_ZEROED`).
-- Optional optimized clear value: used by D3D12, ignored by Vulkan.
+- Mip count is explicit;
+no "0 = full chain".- MSAA : 1, 2, 4, 8 samples;
+standard sample pattern(`D3D12_STANDARD_MULTISAMPLE_PATTERN`);
+only with RenderTarget or
+    DepthStencil.- Optimal layout only.- Textures start in `UNDEFINED` layout with undefined contents(D3D12 uses
+  `CREATE_NOT_ZEROED`).- Optional optimized clear value : used by D3D12,
+    ignored by Vulkan.
 
-## Cut
+    ##Cut
 
-`DENY_SHADER_RESOURCE`; transient/input attachments; 16× MSAA; quality
-levels; MSAA with ShaderWrite; linear / row-major / standard-swizzle layouts;
-simultaneous access; cross-adapter; sampler feedback; `PREINITIALIZED`;
+`DENY_SHADER_RESOURCE`;
+transient / input attachments;
+16× MSAA;
+quality levels;
+MSAA with ShaderWrite;
+linear / row - major / standard - swizzle layouts;
+simultaneous access;
+cross - adapter;
+sampler feedback;
+`PREINITIALIZED`;
 remaining Vulkan creation flags (Slag sets `CUBE_COMPATIBLE` and
 `2D_ARRAY_COMPATIBLE` internally where needed).
 
@@ -76,5 +87,5 @@ remaining Vulkan creation flags (Slag sets `CUBE_COMPATIBLE` and
 `mipCount()`, `sampleCount()`, `usage()`: what the texture was created with
 (cubes count six layers per cube; 3D textures one layer and `depth`
 slices). Read-only and thread-safe. Added for the render graph, which
-tracks imported textures per mip and layer through the public API; the
-texture type isn't exposed (it would need a new public enum).
+tracks imported textures per mip and layer through the public API;
+the texture type isn't exposed (it would need a new public enum).
