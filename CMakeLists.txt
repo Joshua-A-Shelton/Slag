@@ -194,6 +194,7 @@ if(SLAG_BACKEND_METAL)
         src/metal/MetalBackend.mm
         src/metal/MetalBuffer.mm
         src/metal/MetalCommandBuffer.mm
+        src/metal/MetalDefragmentation.mm
         src/metal/MetalDescriptors.mm
         src/metal/MetalDevice.mm
         src/metal/MetalFormats.mm

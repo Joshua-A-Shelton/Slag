@@ -547,3 +547,20 @@ TEST_CASE("D3D12: validation reports destroying moved resources and unreached pa
 }
 #endif
 #endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: defragmentation frees blocks and moved resources keep their contents")
+{
+    testDefragmentation(slag::Backend::Metal);
+}
+#ifdef SLAG_VALIDATION
+TEST_CASE("Metal: validation reports descriptor slots left stale by defragmentation")
+{
+    testStaleSlots(slag::Backend::Metal);
+}
+TEST_CASE("Metal: validation reports destroying moved resources and unreached pass values")
+{
+    testPassValidation(slag::Backend::Metal);
+}
+#endif
+#endif

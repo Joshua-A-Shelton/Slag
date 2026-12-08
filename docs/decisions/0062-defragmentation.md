@@ -162,3 +162,6 @@ ADR 0072), supplying the layouts and the submit boundary itself.
   been reached. It waits for nothing. Other queues that use moved resources
   afterwards should wait on the same value, which makes the copies visible
   to them.
+- **Metal** (ADR 0074): the same swaps; `recordCopies` records
+  whole-resource blits only, since Metal has no layouts and the submit
+  boundary orders them after every earlier use.

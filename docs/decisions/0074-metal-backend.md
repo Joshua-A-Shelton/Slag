@@ -369,6 +369,14 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   the header works in either. `NativeTests.cpp` builds as Objective-C++
   when the Metal backend is on.
 
+- **2026-12-08, defragmentation** (`MetalDefragmentation.mm`): swaps the
+  `MTLBuffer` (with its mapped pointer and GPU address), `MTLTexture`, and
+  attachment view target. A pass's copies are whole-resource blits on the
+  compute encoder, every mip, layer and plane at once; Metal has no layouts,
+  and the submit boundary (ADR 0049) orders them after every earlier use.
+  To check on a Mac: whole-texture blits of depth/stencil and MSAA
+  textures.
+
 ## Testing
 
 Hosted macOS runners have no Metal 4 (ADR 0073, "Hosted runners"): CI
@@ -380,7 +388,7 @@ Backend tests are registered for Metal wherever the backend implements
 what they use, so a run on a Mac checks the notes marked "To check on a
 Mac" above; "multi-layer passes clear 3D slices and array layers" covers
 layered rendering. Not registered yet, until the backend has them: buffer layouts (see the shader path), indirect draws with a GPU count (`multiDrawIndirect` is
-false), the pipeline cache blob, defragmentation, and matrices in heap
+false), the pipeline cache blob, and matrices in heap
 and root constant buffers (a layout question too). Swapchains have no
 backend test on any backend; the samples, run with `--backend metal`,
 cover them.
