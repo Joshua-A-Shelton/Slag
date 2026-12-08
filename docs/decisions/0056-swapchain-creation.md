@@ -45,6 +45,9 @@
     a present mode (ADR 0058). Slag never recreates the swapchain
     internally.
 - Cut: `FIFO_RELAXED`.
+- Metal (ADR 0074): Fifo and Immediate are `CAMetalLayer.displaySyncEnabled`
+  on and off, switchable on any present; there is no Mailbox, and no
+  `R8G8B8A8Unorm` layer format.
 
 ## Other
 

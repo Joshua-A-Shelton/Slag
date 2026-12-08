@@ -24,6 +24,9 @@
 | Hdr10 | `R10G10B10A2Unorm` | `G2084_NONE_P2020` | `HDR10_ST2084_EXT` |
 | ScRgbLinear | `R16G16B16A16Float` | `G10_NONE_P709` | `EXTENDED_SRGB_LINEAR_EXT` |
 
+- Metal (ADR 0074): the layer's color space is sRGB, ITU-R 2100 PQ, or
+  extended linear sRGB, with EDR for the HDR ones; HDR metadata goes into
+  `CAEDRMetadata`'s HDR10 form.
 - Chosen at creation; changeable with `reconfigure`.
 - `supportedSwapchainFormats(window)` returns format + color space pairs
   (D3D12 `CheckColorSpaceSupport`; Vulkan surface formats).

@@ -162,6 +162,12 @@ Result<AttachmentViewCommon*> createAttachmentView(GraphicsDeviceCommon* common,
     view->device = &device;
     view->functions = device.functions;
     MTLPixelFormat format = toMTLPixelFormat(desc.format);
+    if (texture->swapchainImage)
+    {
+        // Each acquire sets the target to the drawable's texture or its sRGB
+        // view (MetalSwapchain.mm).
+        return static_cast<AttachmentViewCommon*>(view);
+    }
     @autoreleasepool
     {
         if (texture->type == TextureType::Texture3D)

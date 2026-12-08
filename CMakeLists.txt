@@ -203,12 +203,13 @@ if(SLAG_BACKEND_METAL)
         src/metal/MetalQueryPool.mm
         src/metal/MetalRendering.mm
         src/metal/MetalSemaphore.mm
+        src/metal/MetalSwapchain.mm
         src/metal/MetalTexture.mm)
     target_sources(slag PRIVATE ${_slag_metal_sources})
     # ARC manages the Objective-C objects; Slag's own allocations still go
     # through AllocatorCallbacks (ADR 0066).
     set_source_files_properties(${_slag_metal_sources} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    target_link_libraries(slag PRIVATE "-framework Metal" "-framework QuartzCore" "-framework Foundation")
+    target_link_libraries(slag PRIVATE "-framework Metal" "-framework QuartzCore" "-framework CoreGraphics" "-framework Foundation")
     list(APPEND SLAG_BACKEND_NAMES metal)
     list(APPEND _slag_builtin_namespaces metal)
 endif()

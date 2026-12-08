@@ -55,7 +55,9 @@ SampleOptions parseOptions(int argc, char** argv)
         else if (argument == "--backend" && i + 1 < argc)
         {
             std::string name = argv[++i];
-            options.backend = name == "d3d12" ? slag::Backend::D3D12 : slag::Backend::Vulkan;
+            options.backend = name == "d3d12"   ? slag::Backend::D3D12
+                              : name == "metal" ? slag::Backend::Metal
+                                                : slag::Backend::Vulkan;
         }
         else if (argument == "--video" && i + 1 < argc)
         {
@@ -100,7 +102,12 @@ SampleApp::SampleApp(const char* title, const SampleOptions& options)
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return;
     }
-    window = SDL_CreateWindow(title, 960, 540, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    if (options.backend == slag::Backend::Metal)
+    {
+        flags |= SDL_WINDOW_METAL;
+    }
+    window = SDL_CreateWindow(title, 960, 540, flags);
     if (!window)
     {
         std::fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
@@ -138,6 +145,13 @@ SampleApp::SampleApp(const char* title, const SampleOptions& options)
         }
 #endif
     }
+    else if (driver == "cocoa")
+    {
+        // A CAMetalLayer-backed view inside the window (ADR 0074).
+        metalView = SDL_Metal_CreateView(window);
+        nativeWindow.kind = slag::WindowKind::MetalLayer;
+        nativeWindow.window = metalView ? reinterpret_cast<uint64_t>(SDL_Metal_GetLayer(metalView)) : 0;
+    }
     std::printf("window: SDL %s driver%s\n", driver.c_str(),
                 nativeWindow.kind == slag::WindowKind::Xcb ? " (XCB)" : "");
 
@@ -157,7 +171,10 @@ SampleApp::SampleApp(const char* title, const SampleOptions& options)
     }
     instance = createdInstance.value();
     device = instance->graphicsDevices()[0];
-    std::printf("device: %s (%s)\n", device->info().name, options.backend == slag::Backend::D3D12 ? "D3D12" : "Vulkan");
+    std::printf("device: %s (%s)\n", device->info().name,
+                options.backend == slag::Backend::D3D12   ? "D3D12"
+                : options.backend == slag::Backend::Metal ? "Metal"
+                                                          : "Vulkan");
     if (!device->initialize({}))
     {
         device = nullptr;
@@ -202,6 +219,10 @@ SampleApp::~SampleApp()
         device->shutdown();
     }
     slag::destroy(instance);
+    if (metalView)
+    {
+        SDL_Metal_DestroyView(metalView);
+    }
     if (window)
     {
         SDL_DestroyWindow(window);

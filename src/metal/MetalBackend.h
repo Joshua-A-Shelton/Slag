@@ -66,6 +66,9 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
 struct TextureImpl : TextureCommon
 {
     id<MTLTexture> texture = nil; // placed in a block's heap, or its own allocation
+    // A swapchain image: texture is the last acquired drawable's (nil before
+    // the first acquire), owned by the layer.
+    bool swapchainImage = false;
 };
 
 struct AttachmentViewImpl : AttachmentViewCommon
@@ -202,6 +205,10 @@ struct QueryPoolImpl : QueryPoolCommon
     id<MTL4CounterHeap> heap = nil; // timestamps
     uint32_t first = 0;             // occlusion: the pool's first counter in the visibility buffer
 };
+
+// Before a submit's commit: waits on the queue for the drawables of the
+// swapchains it lists (ADR 0057).
+void waitForDrawables(CommandQueueImpl& queue, std::span<Swapchain* const> swapchains);
 
 struct SemaphoreImpl : SemaphoreCommon
 {

@@ -6,6 +6,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- Metal swapchains on a `CAMetalLayer`: Fifo and Immediate, HDR, frame
+  latency. Samples run on Metal with `--backend metal` (ADRs 0056, 0057,
+  0059, 0074).
 - Metal timestamp and occlusion queries and clock calibration. Metal
   devices hold 32,768 occlusion queries in all, and a process at most 32
   timestamp pools (ADRs 0051, 0074).

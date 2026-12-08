@@ -19,7 +19,7 @@ struct SampleOptions
 {
     slag::Backend backend = slag::InstanceDesc{}.backend;
     uint32_t frames = 0;     // 0: run until the window closes
-    std::string videoDriver; // SDL video driver: "wayland", "x11", "windows"; empty for SDL's choice
+    std::string videoDriver; // SDL video driver: "wayland", "x11", "windows", "cocoa"; empty for SDL's choice
     bool xcb = false;        // on X11, pass an XCB window instead of Xlib
 };
 
@@ -92,6 +92,7 @@ private:
     SampleOptions options;
     slag::PresentMode presentMode = slag::PresentMode::Fifo;
     SDL_Window* window = nullptr;
+    void* metalView = nullptr; // SDL_MetalView holding the window's CAMetalLayer (macOS)
     slag::NativeWindow nativeWindow;
     uint32_t width = 0;
     uint32_t height = 0;

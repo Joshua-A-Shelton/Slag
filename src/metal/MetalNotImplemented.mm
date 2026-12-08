@@ -23,46 +23,4 @@ bool describeDeviceLoss(GraphicsDeviceCommon* device, char* text, size_t size)
     return false;
 }
 
-Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* device, const SwapchainDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void destroySwapchain(GraphicsDeviceCommon* device, SwapchainCommon* swapchain) {}
-
-Result<void> reconfigureSwapchain(SwapchainCommon* swapchain, const SwapchainReconfigureDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-Result<uint32_t> acquireImage(SwapchainCommon* swapchain)
-{
-    return Status::Unsupported;
-}
-
-Result<void> presentImage(CommandQueueCommon* queue, SwapchainCommon* swapchain, PresentMode mode)
-{
-    return Status::Unsupported;
-}
-
-uint32_t swapchainFormats(const GraphicsDeviceCommon* device, const NativeWindow& window,
-                          std::span<SwapchainFormat> formats)
-{
-    return 0;
-}
-
-uint32_t presentModes(const GraphicsDeviceCommon* device, const NativeWindow& window, std::span<PresentMode> modes)
-{
-    return 0;
-}
-
-void setHdrMetadata(SwapchainCommon* swapchain, const HdrMetadata& metadata) {}
-
-void setMaxFrameLatency(SwapchainCommon* swapchain, uint32_t frames) {}
-
-Result<void> waitForNextFrame(SwapchainCommon* swapchain, uint64_t timeoutNs)
-{
-    return Status::Unsupported;
-}
-
 } // namespace slag::metal

@@ -45,6 +45,13 @@ r = queue->present(swapchain, PresentMode::Fifo);
   the `render_graph` sample). Acquiring before or after the frame wait now
   both work; the pool grows when every semaphore is still in flight.
 
+## Metal (ADR 0074)
+
+Acquire takes the layer's next drawable and puts its texture behind the
+next image in turn; submits listing the swapchain wait for the drawable
+(`waitForDrawable:`); present signals it on the swapchain's queue and
+presents it. `waitForNextFrame` counts presented handlers.
+
 ## User responsibilities
 
 - Barrier the image to `Present` before presenting, and from

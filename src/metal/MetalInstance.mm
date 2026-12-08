@@ -66,6 +66,8 @@ void fillCapabilities(id<MTLDevice> device, GraphicsDeviceCapabilities& capabili
     // sampleTimestamps calibrates the device's one GPU clock (ADR 0051).
     capabilities.copyQueueTimestamps = true;
     capabilities.timestampCalibration = true;
+    // Presented handlers count shown frames (ADR 0057).
+    capabilities.frameLatency = true;
 }
 
 void destroyImpl(InstanceImpl* instance)

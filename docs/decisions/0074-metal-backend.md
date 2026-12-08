@@ -92,6 +92,19 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     allow 32 counter heaps per process; past that, `createQueryPool`
     returns `OutOfDeviceMemory`. Rejected: one shared heap per device,
     since Apple documents no maximum heap size.
+- **Swapchain** (decided 2026-12-08), Metal only; the public API doesn't
+  change:
+  - Images: each acquire puts the next drawable's texture behind the
+    image's `Texture*` and attachment views, so pointers stay stable and
+    nothing is copied. Metal hands out drawables from a pool of 2 or 3, not
+    fixed images, and doesn't promise the same texture each time, so
+    `native()` of a swapchain texture can change every frame. Rejected:
+    Slag-owned images copied into the drawable at present (a full-screen
+    copy per frame).
+  - Present modes: Fifo (`displaySyncEnabled` on) and Immediate (off, may
+    tear), switchable on any present; Mailbox is unsupported.
+  - The library links QuartzCore (`CAMetalLayer`) and CoreGraphics (layer
+    color spaces), system frameworks never named in public headers.
 - **API changes go into 2.0 together.** Metal has no multi-draw or
   GPU-count indirect and a stricter split render pass rule (ADR 0073). The
   capabilities for indirect, a portable GPU-driven commands object, and
@@ -318,6 +331,37 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     the visibility buffer to every pass costs nothing measurable; that
     `sampleTimestamps` shares the counter heaps' clock and units.
 
+- **2026-12-08, swapchain** (`MetalSwapchain.mm`; see Decision):
+  - The layer gets the device, pixel format, `drawableSize` (the
+    swapchain size), `maximumDrawableCount` (the image count, 2 or 3) and
+    `framebufferOnly = NO` (images are copy destinations). Formats:
+    `B8G8R8A8Unorm`, `R10G10B10A2Unorm` and `R16G16B16A16Float`;
+    `R8G8B8A8Unorm` isn't a layer format. Color spaces: sRGB, ITU-R 2100
+    PQ (Hdr10) and extended linear sRGB (ScRgbLinear), the HDR ones with
+    `wantsExtendedDynamicRangeContent`.
+  - Acquire: `nextDrawable` (it waits up to a second; nil is `OutOfDate`).
+    Images are handed out in turn. A drawable of another size is dropped
+    (`OutOfDate`); a layer whose bounds no longer match is `Suboptimal`.
+    sRGB views of drawable textures are cached per texture (sRGB casts need
+    no `PixelFormatView` usage).
+  - Submits that list the swapchain call `waitForDrawable:` before their
+    commit; present calls `signalDrawable:` on the swapchain's queue, then
+    `present`. The layer's residency set is added to that queue.
+  - Frame latency (`frameLatency` is true): presented handlers signal a
+    dispatch semaphore; `waitForNextFrame` waits until present N − n has
+    been shown, as on Vulkan.
+  - HDR metadata: `CAEDRMetadata` HDR10 from H.265's mastering display and
+    content light level messages; optical output scale 80 for scRGB, 100
+    for PQ.
+  - Samples get a `CAMetalLayer` from SDL (`SDL_Metal_CreateView`) and take
+    `--backend metal`.
+  - To check on a Mac: whether `drawableSize` follows the layer's bounds by
+    itself; whether drawable textures recur (the sRGB cache); whether
+    presented handlers run for dropped frames (else `waitForNextFrame`
+    times out); setting layer properties off the main thread; HDR metadata
+    with PQ content (Apple documents it for linear float content);
+    `layer.residencySet`.
+
 ## Testing
 
 Hosted macOS runners have no Metal 4 (ADR 0073, "Hosted runners"): CI
@@ -331,4 +375,6 @@ Mac" above; "multi-layer passes clear 3D slices and array layers" covers
 layered rendering. Not registered yet, until the backend has them: native
 interop, buffer layouts (see the shader path), indirect draws with a GPU count (`multiDrawIndirect` is
 false), the pipeline cache blob, defragmentation, and matrices in heap
-and root constant buffers (a layout question too).
+and root constant buffers (a layout question too). Swapchains have no
+backend test on any backend; the samples, run with `--backend metal`,
+cover them.

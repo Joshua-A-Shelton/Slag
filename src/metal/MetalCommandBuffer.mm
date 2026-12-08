@@ -526,6 +526,7 @@ Result<void> submit(CommandQueueCommon* common, const SubmitDesc& desc)
     {
         [queue->queue waitForEvent:static_cast<SemaphoreImpl*>(wait.semaphore)->event value:wait.value];
     }
+    waitForDrawables(*queue, desc.acquiredSwapchains);
     if (!desc.commandBuffers.empty())
     {
         // One commit for all of them, as split render passes need (ADR 0073).
