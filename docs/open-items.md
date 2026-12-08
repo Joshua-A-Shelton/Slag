@@ -21,8 +21,9 @@ this list.
   - the DXC crash on `Load<T>`/`Store<T>` (to DXC);
   - row reads of heap constant buffer matrices, which aren't covered by
     shader-slang/slang#14541 (to Slang).
-  - Metal output bit-casting `bool`s and arrays for byte address buffer `Load<T>` /
-    `Store<T>` (to Slang; ADR 0074).
+  - Metal output bit-casting arrays for byte address buffer `Load<T>` /
+    `Store<T>` (`as_type<array<…>>`, to Slang; ADR 0074). The `bool` case
+    is already reported as shader-slang/slang#14157.
 
 - **`ShaderStage::entryPoint` defaults to `"main"`** (ADR 0074), a name
   Metal reserves. For 2.0: keep the default (Metal shaders must name their
@@ -30,7 +31,10 @@ this list.
 - **Buffer layouts on Metal** (ADR 0074, "shader path"): Slang's Metal
   output packs constant buffers differently from D3D12 (a `float3` takes 16
   bytes). Run the buffer layout tests on a Mac, then decide between shader
-  rules, a Slang change, or a documented difference.
+  rules or a documented difference. A Slang change is unlikely: Slang
+  closed shader-slang/slang#4627 (this packing difference) as not
+  actionable, and declined an alignment attribute in
+  shader-slang/slang#14032.
 
 ## Still to test (no public documentation found)
 

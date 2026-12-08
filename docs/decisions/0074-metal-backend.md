@@ -165,14 +165,18 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     at byte 32 on Metal and 28 on D3D12 and Vulkan (Slang's reflection
     agrees; it has no Metal equivalent of `-fvk-use-dx-layout`). C++ structs
     shared with shaders would read differently on Metal. The layout tests
-    will show the extent on a Mac (docs/open-items.md).
+    will show the extent on a Mac (docs/open-items.md). Slang closed this
+    as not actionable in 2024 (shader-slang/slang#4627), and it has no plan
+    for an alignment attribute that would help (shader-slang/slang#14032),
+    so the answer likely lies on Slag's side.
   - Slang's Metal output bit-casts `bool`s and arrays for byte address
     buffer `Load<T>` / `Store<T>` (`as_type<bool>`, `as_type<array<…>>`),
     which Apple's compiler rejects. The generator compiles each layout
     shader for Metal and, where it finds such a cast, leaves those two paths
     out of Metal builds (Scalars, Vectors, Arrays, ArraysInStructs as of
     Slang 2026.18.2), so the buffer layout tests can't check them on Metal.
-    Not reported upstream yet (ADR 0034's list).
+    The `bool` cast is reported as shader-slang/slang#14157 (open as of
+    2026-12-08); the array cast isn't reported yet (docs/open-items.md).
 
 - **2026-12-08, device initialization** (`src/metal/MetalDevice.mm`):
   - Queues: one `MTL4CommandQueue` per Slag queue, whatever its type.
