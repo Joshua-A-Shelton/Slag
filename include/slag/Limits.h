@@ -30,8 +30,8 @@ constexpr uint32_t maxUniqueSamplers = 4096;
 
 constexpr uint32_t maxColorTargets = 8;
 constexpr uint32_t maxViewports = 16;
-constexpr uint32_t maxVertexAttributes = 32;
-constexpr uint32_t maxVertexBufferSlots = 32;
+constexpr uint32_t maxVertexAttributes = 31;  // Metal's vertex descriptor limit (ADR 0074)
+constexpr uint32_t maxVertexBufferSlots = 28; // Metal: 31 buffer indices, 3 taken by the shader contract (ADR 0074)
 
 constexpr uint32_t maxAnisotropy = 16;
 constexpr float maxSamplerLodBias = 14.0f;

@@ -70,6 +70,7 @@ Result<InstanceCommon*> createInstance(const InstanceDesc& desc, const HostAlloc
     capabilities.samplerReduction = true;
     capabilities.conservativeRasterization = true;
     capabilities.depthBounds = true;
+    capabilities.sampleMask = true;
     capabilities.frameLatency = true;
     capabilities.copyQueueTimestamps = true;
     capabilities.timestampCalibration = true;

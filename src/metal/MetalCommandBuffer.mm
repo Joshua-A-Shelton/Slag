@@ -141,6 +141,7 @@ id<MTL4ComputeCommandEncoder> computeEncoder(CommandBufferImpl& commandBuffer)
     if (!commandBuffer.computeEncoder)
     {
         commandBuffer.computeEncoder = [commandBuffer.commandBuffer computeCommandEncoder];
+        commandBuffer.encoderPipeline = nullptr;
         [commandBuffer.computeEncoder setArgumentTable:commandBuffer.arguments];
         PendingBarrier& pending = commandBuffer.pendingCompute;
         if (pending.before)
@@ -270,6 +271,8 @@ Result<void> resetCommandBuffer(CommandBufferCommon* object)
     // The user resets only once the GPU is done (ADR 0045).
     [commandBuffer->allocator reset];
     commandBuffer->computeEncoder = nil;
+    commandBuffer->pipeline = nullptr;
+    commandBuffer->encoderPipeline = nullptr;
     commandBuffer->pendingCompute = {};
     commandBuffer->pendingRender = {};
     commandBuffer->pushDirty = false;
@@ -283,6 +286,56 @@ void cmdPushConstants(CommandBufferCommon* object, const void* data, uint32_t si
     auto* commandBuffer = static_cast<CommandBufferImpl*>(object);
     std::memcpy(commandBuffer->pushData + offset, data, size);
     commandBuffer->pushDirty = true;
+}
+
+void cmdBindPipeline(CommandBufferCommon* object, PipelineCommon* pipeline)
+{
+    // Set on the encoder at the next dispatch (or, for graphics, draw),
+    // since the encoder may not be open yet.
+    static_cast<CommandBufferImpl*>(object)->pipeline = static_cast<PipelineImpl*>(pipeline);
+}
+
+namespace {
+
+// The compute encoder, with the bound pipeline and push constants set.
+id<MTL4ComputeCommandEncoder> prepareDispatch(CommandBufferImpl& commandBuffer)
+{
+    id<MTL4ComputeCommandEncoder> encoder = computeEncoder(commandBuffer);
+    if (commandBuffer.encoderPipeline != commandBuffer.pipeline)
+    {
+        [encoder setComputePipelineState:commandBuffer.pipeline->compute];
+        commandBuffer.encoderPipeline = commandBuffer.pipeline;
+    }
+    if (flushPushConstants(commandBuffer) != Status::Ok)
+    {
+        logMessage(messageSink(commandBuffer.device->instance), MessageSeverity::Error, MessageSource::Slag,
+                   "slag: CommandBuffer: out of memory for push constants; the dispatch reads stale ones");
+    }
+    return encoder;
+}
+
+} // namespace
+
+void cmdDispatch(CommandBufferCommon* object, uint32_t x, uint32_t y, uint32_t z)
+{
+    auto& commandBuffer = *static_cast<CommandBufferImpl*>(object);
+    id<MTL4ComputeCommandEncoder> encoder = prepareDispatch(commandBuffer);
+    [encoder dispatchThreadgroups:MTLSizeMake(x, y, z)
+            threadsPerThreadgroup:commandBuffer.pipeline->threadsPerThreadgroup];
+}
+
+void cmdIndirect(CommandBufferCommon* object, IndirectKind kind, BufferCommon* argumentBuffer, uint64_t argumentOffset,
+                 uint32_t, BufferCommon*, uint64_t)
+{
+    auto& commandBuffer = *static_cast<CommandBufferImpl*>(object);
+    if (kind != IndirectKind::Dispatch)
+    {
+        return; // indirect draws come with render passes
+    }
+    // D3D12's dispatch arguments are three uint32 group counts, as Metal's.
+    id<MTL4ComputeCommandEncoder> encoder = prepareDispatch(commandBuffer);
+    [encoder dispatchThreadgroupsWithIndirectBuffer:argumentBuffer->gpuAddress + argumentOffset
+                              threadsPerThreadgroup:commandBuffer.pipeline->threadsPerThreadgroup];
 }
 
 void cmdSetConstantBuffer(CommandBufferCommon* object, uint64_t address, uint32_t)

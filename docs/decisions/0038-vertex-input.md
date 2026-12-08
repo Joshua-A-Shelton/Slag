@@ -41,7 +41,7 @@ cmd->bindVertexBuffers(firstSlot, std::span<const VertexBufferBinding>);
   vertex stride, core 1.3).
 - **Instance step rate is 1 only.**
 - **Explicit offsets only** (no `D3D12_APPEND_ALIGNED_ELEMENT`).
-- **Limits:** 32 attributes, 32 slots (constants + baseline check).
+- **Limits:** 32 attributes, 32 slots (constants + baseline check); 31 and 28 from 2.0, for Metal (ADR 0074).
 - **Vertex formats** come from the `PixelFormat` enum, validated by the support
   table: 32-bit 1–4 channels Float/Uint/Sint; 16-bit 2 or 4 channels
   Float/Unorm/Snorm/Uint/Sint; 8-bit 2 or 4 channels Unorm/Snorm/Uint/Sint;

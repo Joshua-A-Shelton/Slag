@@ -151,6 +151,7 @@ void testGroup(slag::Backend backend, const layout::Group& group)
     const std::string base = std::string(SLAG_SHADER_DIR "/Layout") + group.name + ".computeMain";
     std::vector<char> spirv = readFile(base + ".spv");
     std::vector<char> dxil = readFile(base + ".dxil");
+    std::vector<char> metal = readFile(base + ".slagmetal");
     std::vector<slag::ShaderBinary> binaries;
     if (!dxil.empty())
     {
@@ -159,6 +160,10 @@ void testGroup(slag::Backend backend, const layout::Group& group)
     if (!spirv.empty())
     {
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
+    }
+    if (!metal.empty())
+    {
+        binaries.push_back({slag::ShaderFormat::Metallib, metal.data(), metal.size()});
     }
     slag::Pipeline* pipeline =
         device->createComputePipeline({.compute = {.binaries = binaries, .entryPoint = "computeMain"}}).value();

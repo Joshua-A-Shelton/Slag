@@ -108,7 +108,7 @@ doesn't ship. Never weaken or complicate the API design to accommodate 1.3.
 
 ```
 CMakeLists.txt  CMakePresets.json  .clang-format  CLAUDE.md  LICENSE  README.md  CHANGELOG.md
-cmake/                         Version.h.in, SlagDependencies.cmake, SlagShaders.cmake
+cmake/                         Version.h.in, SlagDependencies.cmake, SlagShaders.cmake, SlagMetalShader.cmake
 include/slag/
   Slag.h                       umbrella: everything except native/ and util/
   Result.h                     Result, Status
@@ -357,8 +357,9 @@ Accepted decisions live in `docs/decisions/`.
   `slag_add_shader(<target> SOURCE ... ENTRY ... STAGE compute|vertex|pixel)`
   (`cmake/SlagShaders.cmake`): SPIR-V when the Vulkan backend is on (checked
   with `spirv-val` if found), DXIL when the D3D12 backend is on (needs DXC,
-  so Windows only), a metallib when the Metal backend is on (Slang's Metal
-  output through Apple's `metal` compiler). It adds `SLAG_SHADER_MODULE_DIR`
+  so Windows only), a `.slagmetal` file when the Metal backend is on
+  (Slang's Metal output through Apple's `metal` compiler, behind a header
+  with compute thread group sizes; ADR 0074). It adds `SLAG_SHADER_MODULE_DIR`
   (where `slag.slang` lives) to the import path; Metal shaders must read
   resources through its accessors and can't name an entry point `main`.
   Tested with Slang 2026.18.2.

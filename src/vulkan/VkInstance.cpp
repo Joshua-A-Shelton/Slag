@@ -429,6 +429,7 @@ void fillCapabilities(const DeviceQuery& query, const GraphicsDeviceInfo& info,
     capabilities.samplerReduction = query.features12.samplerFilterMinmax == VK_TRUE;
     capabilities.conservativeRasterization = query.conservativeRasterizationExtension; // overestimate is the base mode
     capabilities.depthBounds = query.features.features.depthBounds == VK_TRUE;
+    capabilities.sampleMask = true; // VkPipelineMultisampleStateCreateInfo::pSampleMask, core
     capabilities.frameLatency = query.presentIdExtension && query.presentWaitExtension && query.presentId.presentId &&
                                 query.presentWait.presentWait;
 }

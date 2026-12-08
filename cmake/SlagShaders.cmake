@@ -4,7 +4,8 @@
 #   slag_add_shader(<target> SOURCE <file.slang> ENTRY <name> STAGE <compute|vertex|pixel>)
 #
 # Writes <name-of-source>.<entry>.spv (Vulkan backend), .dxil (D3D12 backend)
-# and .metallib (Metal backend) into ${CMAKE_CURRENT_BINARY_DIR}/shaders and
+# and .slagmetal (Metal backend: a metallib behind a header with compute
+# thread group sizes, cmake/SlagMetalShader.cmake) into ${CMAKE_CURRENT_BINARY_DIR}/shaders and
 # makes <target> depend on them. Shaders can `import slag;`: the slot
 # accessors in SLAG_SHADER_MODULE_DIR (ADRs 0073, 0074), which shaders built
 # for Metal must use. SPIR-V is checked with spirv-val when it is available and
@@ -24,6 +25,7 @@ option(SLAG_VALIDATE_SPIRV "Validate generated SPIR-V with spirv-val" ON)
 # (register b1) is binding 1, and D3D12's buffer layouts (ADRs 0029, 0034,
 # 0044).
 # The folder holding slag.slang, for slangc's -I in shader builds of one's own.
+set(SLAG_METAL_SHADER_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/SlagMetalShader.cmake")
 get_filename_component(SLAG_SHADER_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}/../shaders" ABSOLUTE)
 
 set(SLAG_SLANG_SPIRV_FLAGS
@@ -91,8 +93,10 @@ function(slag_add_shader target)
         list(APPEND _outputs "${_dxil}")
     endif()
 
-    # Slang writes Metal Shading Language; Apple's metal compiler turns it
-    # into a metallib. Metal reserves `main` (Slang would rename it main_0).
+    # Slang writes Metal Shading Language and its reflection; Apple's metal
+    # compiler turns the first into a metallib, which SlagMetalShader.cmake
+    # wraps with the thread group sizes from the second. Metal reserves
+    # `main` (Slang would rename it main_0).
     if(SLAG_BACKEND_METAL)
         if(ARG_ENTRY STREQUAL "main")
             message(FATAL_ERROR "slag_add_shader: Metal can't name an entry point 'main' (${ARG_SOURCE})")
@@ -102,15 +106,20 @@ function(slag_add_shader target)
         endif()
         set(_msl "${_out_dir}/${_name}.${ARG_ENTRY}.metal")
         set(_metallib "${_out_dir}/${_name}.${ARG_ENTRY}.metallib")
-        add_custom_command(OUTPUT "${_metallib}"
+        set(_reflection "${_out_dir}/${_name}.${ARG_ENTRY}.metal.json")
+        set(_slagmetal "${_out_dir}/${_name}.${ARG_ENTRY}.slagmetal")
+        add_custom_command(OUTPUT "${_slagmetal}"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${_out_dir}"
             COMMAND "${SLAG_SLANGC}" "${_source}" -target metal -stage ${ARG_STAGE} -entry ${ARG_ENTRY}
-                -I "${SLAG_SHADER_MODULE_DIR}" ${SLAG_SLANG_METAL_FLAGS} -o "${_msl}"
+                -I "${SLAG_SHADER_MODULE_DIR}" ${SLAG_SLANG_METAL_FLAGS} -reflection-json "${_reflection}"
+                -o "${_msl}"
             COMMAND "${SLAG_XCRUN}" -sdk macosx metal -std=metal4.0 -o "${_metallib}" "${_msl}"
-            DEPENDS "${_source}" "${_module}"
-            COMMENT "Slang ${_name}.${ARG_ENTRY} -> metallib"
+            COMMAND ${CMAKE_COMMAND} -DREFLECTION=${_reflection} -DMETALLIB=${_metallib} -DOUTPUT=${_slagmetal}
+                -P "${SLAG_METAL_SHADER_SCRIPT}"
+            DEPENDS "${_source}" "${_module}" "${SLAG_METAL_SHADER_SCRIPT}"
+            COMMENT "Slang ${_name}.${ARG_ENTRY} -> slagmetal"
             VERBATIM)
-        list(APPEND _outputs "${_metallib}")
+        list(APPEND _outputs "${_slagmetal}")
     endif()
 
     set(_shader_target "${target}_shader_${_name}_${ARG_ENTRY}")

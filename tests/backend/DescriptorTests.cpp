@@ -24,10 +24,11 @@ std::vector<char> readFile(const std::string& path)
 }
 
 slag::Pipeline* computePipeline(slag::GraphicsDevice* device, const char* name, std::vector<char>& spirv,
-                                std::vector<char>& dxil)
+                                std::vector<char>& dxil, std::vector<char>& metal)
 {
     spirv = readFile(std::string(SLAG_SHADER_DIR "/") + name + ".computeMain.spv");
     dxil = readFile(std::string(SLAG_SHADER_DIR "/") + name + ".computeMain.dxil");
+    metal = readFile(std::string(SLAG_SHADER_DIR "/") + name + ".computeMain.slagmetal");
     std::vector<slag::ShaderBinary> binaries;
     if (!dxil.empty())
     {
@@ -36,6 +37,10 @@ slag::Pipeline* computePipeline(slag::GraphicsDevice* device, const char* name, 
     if (!spirv.empty())
     {
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
+    }
+    if (!metal.empty())
+    {
+        binaries.push_back({slag::ShaderFormat::Metallib, metal.data(), metal.size()});
     }
     return device
         ->createComputePipeline({.compute = {.binaries = binaries, .entryPoint = "computeMain"}, .debugName = name})
@@ -61,7 +66,8 @@ void testDescriptorKinds(slag::Backend backend)
     REQUIRE(static_cast<bool>(device->initialize({})));
     std::vector<char> spirv;
     std::vector<char> dxil;
-    slag::Pipeline* pipeline = computePipeline(device, "DescriptorKinds", spirv, dxil);
+    std::vector<char> metal;
+    slag::Pipeline* pipeline = computePipeline(device, "DescriptorKinds", spirv, dxil, metal);
     REQUIRE(pipeline);
 
     // Source data in one upload buffer: constants at 0, raw at 256, structured
@@ -228,7 +234,8 @@ void testRootConstantBuffer(slag::Backend backend)
     REQUIRE(static_cast<bool>(device->initialize({})));
     std::vector<char> spirv;
     std::vector<char> dxil;
-    slag::Pipeline* pipeline = computePipeline(device, "RootConstants", spirv, dxil);
+    std::vector<char> metal;
+    slag::Pipeline* pipeline = computePipeline(device, "RootConstants", spirv, dxil, metal);
     REQUIRE(pipeline);
 
     // Two constant blocks at 0 and 256; two outputs.
@@ -319,7 +326,8 @@ void testMatrixConstants(slag::Backend backend)
     REQUIRE(static_cast<bool>(device->initialize({})));
     std::vector<char> spirv;
     std::vector<char> dxil;
-    slag::Pipeline* pipeline = computePipeline(device, "Matrices", spirv, dxil);
+    std::vector<char> metal;
+    slag::Pipeline* pipeline = computePipeline(device, "Matrices", spirv, dxil, metal);
     REQUIRE(pipeline);
 
     // The heap's constants at 0, the root's at 256.
@@ -467,7 +475,8 @@ void testReleasedSlots(slag::Backend backend)
     REQUIRE(static_cast<bool>(device->initialize({})));
     std::vector<char> spirv;
     std::vector<char> dxil;
-    slag::Pipeline* pipeline = computePipeline(device, "ReadPoison", spirv, dxil);
+    std::vector<char> metal;
+    slag::Pipeline* pipeline = computePipeline(device, "ReadPoison", spirv, dxil, metal);
     REQUIRE(pipeline);
     auto gpuBuffer = [&](uint64_t size, const char* name) {
         return device
@@ -632,7 +641,8 @@ TEST_CASE("D3D12: GPU-based validation reports never-written descriptors")
     REQUIRE(static_cast<bool>(device->initialize({})));
     std::vector<char> spirv;
     std::vector<char> dxil;
-    slag::Pipeline* pipeline = computePipeline(device, "ReadPoison", spirv, dxil);
+    std::vector<char> metal;
+    slag::Pipeline* pipeline = computePipeline(device, "ReadPoison", spirv, dxil, metal);
     slag::Buffer* output =
         device->createBuffer({.size = 64, .placement = slag::Placement::automatic(slag::MemoryKind::GpuOnly)}).value();
     REQUIRE((pipeline && output));

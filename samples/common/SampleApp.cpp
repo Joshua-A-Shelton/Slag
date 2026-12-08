@@ -73,6 +73,7 @@ SampleShader::SampleShader(const std::string& name, const std::string& entry)
 {
     spirv = readFile(std::string(SAMPLE_SHADER_DIR "/") + name + "." + entry + ".spv");
     dxil = readFile(std::string(SAMPLE_SHADER_DIR "/") + name + "." + entry + ".dxil");
+    metal = readFile(std::string(SAMPLE_SHADER_DIR "/") + name + "." + entry + ".slagmetal");
     if (!dxil.empty())
     {
         binaries.push_back({slag::ShaderFormat::Dxil, dxil.data(), dxil.size()});
@@ -80,6 +81,10 @@ SampleShader::SampleShader(const std::string& name, const std::string& entry)
     if (!spirv.empty())
     {
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
+    }
+    if (!metal.empty())
+    {
+        binaries.push_back({slag::ShaderFormat::Metallib, metal.data(), metal.size()});
     }
 }
 

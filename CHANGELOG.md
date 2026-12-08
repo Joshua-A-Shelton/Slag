@@ -17,6 +17,17 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   path, which `SLAG_SHADER_MODULE_DIR` names for other shader builds. The
   test and sample shaders use the accessors; test compute entry points are
   `computeMain`, since Metal reserves `main`.
+- `GraphicsDeviceCapabilities::sampleMask`: a pipeline sample mask other
+  than all ones needs it; Metal has none (ADR 0074).
+- `.slagmetal` shader files for Metal: a metallib behind a header with each
+  compute entry point's thread group size, which Metal needs at dispatch
+  (ADR 0074).
+
+### Changed
+
+- `limits::maxVertexBufferSlots` is 28 (was 32) and
+  `limits::maxVertexAttributes` 31 (was 32), within Metal's limits
+  (ADR 0074).
 - `WindowKind` values from 0x80 up are reserved for external backends, as
   `Backend` and `ShaderFormat` values are (ADR 0055).
 

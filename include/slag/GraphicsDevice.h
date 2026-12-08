@@ -55,6 +55,7 @@ struct GraphicsDeviceCapabilities
     bool samplerReduction = false;          // ReductionMode::Minimum / Maximum (ADR 0033)
     bool conservativeRasterization = false; // overestimating (ADR 0039)
     bool depthBounds = false;               // depth bounds test (ADR 0040)
+    bool sampleMask = false;                // GraphicsPipelineDesc::sampleMask other than all ones (ADR 0074)
     bool frameLatency = false;              // Swapchain::setMaxFrameLatency / waitForNextFrame (ADR 0057)
     // Timestamps (ADR 0051).
     uint32_t timestampValidBits = 64;  // per device: 36 to 64

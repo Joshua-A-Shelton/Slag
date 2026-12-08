@@ -30,12 +30,14 @@ struct Shader
 {
     std::vector<char> spirv;
     std::vector<char> dxil;
+    std::vector<char> metal;
     std::vector<slag::ShaderBinary> binaries;
 
     explicit Shader(const std::string& entry)
     {
         spirv = readFile(std::string(SLAG_SHADER_DIR "/Scene.") + entry + ".spv");
         dxil = readFile(std::string(SLAG_SHADER_DIR "/Scene.") + entry + ".dxil");
+        metal = readFile(std::string(SLAG_SHADER_DIR "/Scene.") + entry + ".slagmetal");
         if (!dxil.empty())
         {
             binaries.push_back({slag::ShaderFormat::Dxil, dxil.data(), dxil.size()});
@@ -43,6 +45,10 @@ struct Shader
         if (!spirv.empty())
         {
             binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
+        }
+        if (!metal.empty())
+        {
+            binaries.push_back({slag::ShaderFormat::Metallib, metal.data(), metal.size()});
         }
     }
 };

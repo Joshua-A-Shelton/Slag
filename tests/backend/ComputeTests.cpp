@@ -30,6 +30,7 @@ void runFillBuffer(TestInstance& test, slag::GraphicsDevice* device, bool indire
 
     std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.spv");
     std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.dxil");
+    std::vector<char> metal = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.slagmetal");
     std::vector<slag::ShaderBinary> binaries;
     if (!dxil.empty())
     {
@@ -38,6 +39,10 @@ void runFillBuffer(TestInstance& test, slag::GraphicsDevice* device, bool indire
     if (!spirv.empty())
     {
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
+    }
+    if (!metal.empty())
+    {
+        binaries.push_back({slag::ShaderFormat::Metallib, metal.data(), metal.size()});
     }
     REQUIRE_FALSE(binaries.empty());
 
@@ -138,6 +143,7 @@ void testPipelineCache(slag::Backend backend)
     REQUIRE(device);
     std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.spv");
     std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.dxil");
+    std::vector<char> metal = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.slagmetal");
     std::vector<slag::ShaderBinary> binaries;
     if (!dxil.empty())
     {
@@ -146,6 +152,10 @@ void testPipelineCache(slag::Backend backend)
     if (!spirv.empty())
     {
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
+    }
+    if (!metal.empty())
+    {
+        binaries.push_back({slag::ShaderFormat::Metallib, metal.data(), metal.size()});
     }
     auto createAndDestroy = [&] {
         slag::Result<slag::Pipeline*> pipeline =

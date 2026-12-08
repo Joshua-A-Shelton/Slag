@@ -608,6 +608,8 @@ void validateGraphicsPipeline(GraphicsDeviceCommon* self, const GraphicsPipeline
                   "the depth bounds test is not supported on \"%s\"", self->info.name);
     SLAG_VALIDATE(instance, !desc.rasterizer.conservativeRasterization || self->capabilities.conservativeRasterization,
                   function, "conservative rasterization is not supported on \"%s\"", self->info.name);
+    SLAG_VALIDATE(instance, desc.sampleMask == 0xFFFFFFFF || self->capabilities.sampleMask, function,
+                  "a sample mask other than all ones is not supported on \"%s\"", self->info.name);
 
     const VertexInputLayout& input = desc.vertexInput;
     SLAG_VALIDATE(instance, input.attributes.size() <= limits::maxVertexAttributes, function,

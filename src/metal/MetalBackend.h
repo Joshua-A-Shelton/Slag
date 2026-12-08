@@ -42,6 +42,32 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     std::mutex residencyLock; // the set isn't thread-safe; create/destroy are (ADR 0068)
     // Wakes waitSemaphores when a semaphore reaches a value.
     MTLSharedEventListener* eventListener = nil;
+    id<MTL4Compiler> compiler = nil; // builds every pipeline
+};
+
+// Vertex buffer slot N is buffer index vertexBufferBase + N; 0-2 belong to
+// the shader contract (ADR 0073), so 28 slots fit Metal's 31 indices.
+constexpr uint32_t vertexBufferBase = 3;
+
+MTLPixelFormat toMTLPixelFormat(PixelFormat format);
+MTLVertexFormat toMTLVertexFormat(PixelFormat format);
+
+struct PipelineImpl : PipelineCommon
+{
+    id<MTLComputePipelineState> compute = nil;
+    MTLSize threadsPerThreadgroup = {}; // from the .slagmetal header
+    id<MTLRenderPipelineState> render = nil;
+    // Metal keeps these outside the pipeline state; render encoders set
+    // them when the pipeline is bound.
+    id<MTLDepthStencilState> depthStencil = nil;
+    MTLPrimitiveType primitiveType = MTLPrimitiveTypeTriangle;
+    MTLCullMode cullMode = MTLCullModeNone;
+    MTLWinding frontFace = MTLWindingClockwise;
+    MTLTriangleFillMode fillMode = MTLTriangleFillModeFill;
+    MTLDepthClipMode depthClipMode = MTLDepthClipModeClip;
+    float depthBias = 0.0f;
+    float depthBiasSlopeScale = 0.0f;
+    float depthBiasClamp = 0.0f;
 };
 
 // Adds or removes a memory block's heap or a dedicated resource, and commits.
@@ -93,6 +119,8 @@ struct CommandBufferImpl : CommandBufferCommon
     // dispatch, so one table serves the whole recording.
     id<MTL4ArgumentTable> arguments = nil;
     id<MTL4ComputeCommandEncoder> computeEncoder = nil; // open, or nil
+    PipelineImpl* pipeline = nullptr;                   // bound by bindPipeline
+    PipelineImpl* encoderPipeline = nullptr;            // set on the open compute encoder
     // Barriers recorded while no encoder of that kind was open, applied
     // when the next one opens.
     PendingBarrier pendingCompute;

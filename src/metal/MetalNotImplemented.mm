@@ -69,28 +69,9 @@ Result<AttachmentViewCommon*> createAttachmentView(GraphicsDeviceCommon* device,
 
 void destroyAttachmentView(GraphicsDeviceCommon* device, AttachmentViewCommon* view) {}
 
-Result<PipelineCommon*> createGraphicsPipeline(GraphicsDeviceCommon* device, const GraphicsPipelineDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-size_t pipelineCacheData(const GraphicsDeviceCommon* device, std::span<std::byte> data)
-{
-    return 0;
-}
-
-Result<PipelineCommon*> createComputePipeline(GraphicsDeviceCommon* device, const ComputePipelineDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void destroyPipeline(GraphicsDeviceCommon* device, PipelineCommon* pipeline) {}
-
 void writeTextureDescriptor(GraphicsDeviceCommon* device, uint32_t index, const TextureDescriptorInfo& info) {}
 
 void writeSamplerDescriptor(GraphicsDeviceCommon* device, uint32_t index, const SamplerDescriptor& descriptor) {}
-
-void cmdBindPipeline(CommandBufferCommon* commandBuffer, PipelineCommon* pipeline) {}
 
 void cmdBeginRendering(CommandBufferCommon* commandBuffer, const RenderingDesc& desc, uint32_t width, uint32_t height,
                        uint32_t layerCount)
@@ -120,15 +101,9 @@ void cmdDraw(CommandBufferCommon* commandBuffer, uint32_t vertexCount, uint32_t 
              uint32_t firstInstance)
 {}
 
-void cmdIndirect(CommandBufferCommon* commandBuffer, IndirectKind kind, BufferCommon* argumentBuffer,
-                 uint64_t argumentOffset, uint32_t maxCount, BufferCommon* countBuffer, uint64_t countOffset)
-{}
-
 void cmdDrawIndexed(CommandBufferCommon* commandBuffer, uint32_t indexCount, uint32_t instanceCount,
                     uint32_t firstIndex, int32_t vertexOffset, uint32_t firstInstance)
 {}
-
-void cmdDispatch(CommandBufferCommon* commandBuffer, uint32_t x, uint32_t y, uint32_t z) {}
 
 void cmdResolveTexture(CommandBufferCommon* commandBuffer, TextureCommon* destination, uint32_t destinationMip,
                        uint32_t destinationLayer, TextureCommon* source, uint32_t sourceLayer)

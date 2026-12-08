@@ -244,6 +244,9 @@ TEST_CASE("graphics pipelines")
     f.common->capabilities.conservativeRasterization = false;
     CHECK_VALIDATION(f, "conservative rasterization is not supported",
                      create({.rasterizer = {.conservativeRasterization = true}, .colorFormats = rgba}));
+    f.common->capabilities.sampleMask = false;
+    CHECK_VALIDATION(f, "a sample mask other than all ones is not supported",
+                     create({.colorFormats = rgba, .sampleMask = 0x1}));
 
     VertexAttribute attributes[limits::maxVertexAttributes + 1] = {};
     for (uint32_t i = 0; i <= limits::maxVertexAttributes; ++i)

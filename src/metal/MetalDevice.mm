@@ -84,6 +84,15 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
         [device.residencySet requestResidency];
 
         device.eventListener = [[MTLSharedEventListener alloc] init];
+        device.compiler = [device.device newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:&error];
+        if (!device.compiler)
+        {
+            logMessage(messageSink(&instance), MessageSeverity::Error, MessageSource::Slag,
+                       "slag: GraphicsDevice::initialize: creating the pipeline compiler failed: %s",
+                       error.localizedDescription.UTF8String);
+            shutdownDevice(&device);
+            return Status::OutOfDeviceMemory;
+        }
 
         // Queues (ADRs 0009, 0054). Every Metal queue runs any kind of work, so
         // each Slag queue gets its own; nothing is shared or locked.
@@ -144,6 +153,7 @@ void shutdownDevice(GraphicsDeviceCommon* common)
     device.resourceHeap = nil;
     device.residencySet = nil;
     device.eventListener = nil;
+    device.compiler = nil;
 }
 
 MemoryBudget memoryBudget(const GraphicsDeviceCommon* common)

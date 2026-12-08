@@ -94,6 +94,7 @@ struct GraphTest
     {
         std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.spv");
         std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.dxil");
+        std::vector<char> metal = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.slagmetal");
         std::vector<slag::ShaderBinary> binaries;
         if (!dxil.empty())
         {
@@ -102,6 +103,10 @@ struct GraphTest
         if (!spirv.empty())
         {
             binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
+        }
+        if (!metal.empty())
+        {
+            binaries.push_back({slag::ShaderFormat::Metallib, metal.data(), metal.size()});
         }
         pipeline =
             device->createComputePipeline({.compute = {.binaries = binaries, .entryPoint = "computeMain"}}).value();

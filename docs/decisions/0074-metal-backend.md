@@ -27,6 +27,33 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   buffer, `buffer(2)` the two heap addresses.
 - **Windows:** `WindowKind::MetalLayer`; `NativeWindow::window` holds the
   `CAMetalLayer*` the app renders to. Slag never touches AppKit.
+- **Shader files: `.slagmetal`** (decided 2026-12-08). Metal takes a
+  compute shader's thread group size at dispatch, and Slang's Metal output
+  drops `[numthreads]`, so `ShaderFormat::Metallib` data is a small
+  wrapper: a text header, then the metallib.
+
+  ```
+  SLAGMETAL 1
+  <entry point> <x> <y> <z>      one line per compute entry point
+  <empty line>
+  <metallib bytes>
+  ```
+
+  `slag_add_shader` writes it with `cmake/SlagMetalShader.cmake` from
+  Slang's reflection (`threadGroupSize`); other build systems write the same
+  header. Vertex and pixel entry points need no line. Rejected: a thread
+  group size field in `ComputePipelineDesc` (a Metal detail in the common
+  API, kept in step with the shader by hand).
+- **Limits and capabilities for Metal** (decided 2026-12-08):
+  - `GraphicsDeviceCapabilities::sampleMask`: Metal has no fixed-function
+    sample mask, so a `GraphicsPipelineDesc::sampleMask` other than all
+    ones needs it; true on D3D12 and Vulkan, false on Metal.
+  - `limits::maxVertexBufferSlots` drops from 32 to 28 on every backend:
+    Metal has 31 buffer indices per stage and the shader contract takes 3
+    (vertex slot N is buffer index 3 + N).
+  - `limits::maxVertexAttributes` drops from 32 to 31, Metal's vertex
+    descriptor limit (the same reasoning, applied without a separate
+    question).
 - **API changes go into 2.0 together.** Metal has no multi-draw or
   GPU-count indirect and a stricter split render pass rule (ADR 0073). The
   capabilities for indirect, a portable GPU-driven commands object, and
@@ -44,6 +71,9 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
 | `SLAG_BACKEND_METAL` | CMake option, default on for Apple platforms |
 | `src/metal/Metal*.mm`, `slag::metal` | Backend sources and namespace |
 | `slag/native/Metal.h` | Interop header (ADR 0071); Objective-C++ only |
+| `.slagmetal`, `SLAGMETAL 1` | Metal shader files and their header's magic line |
+| `cmake/SlagMetalShader.cmake` | Writes `.slagmetal` files during the build |
+| `GraphicsDeviceCapabilities::sampleMask` | The pipeline sample mask works |
 
 ## Progress
 
@@ -152,6 +182,27 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     each event reaches its value (Metal waits on one event at a time).
   - Not yet: render passes, draws, dispatches (they need pipelines), texture
     copies, queries.
+- **2026-12-08, pipelines** (`MetalPipeline.mm`, `MetalFormats.mm`):
+  - Both kinds are built by one `MTL4Compiler` per device from
+    `MTL4LibraryFunctionDescriptor`s (the metallib after the header, the
+    entry point by name). Compute pipelines keep the header's thread group
+    size for `dispatch` and `dispatchIndirect`.
+  - Graphics pipelines: color formats, blending, write masks, alpha to
+    coverage, sample count, topology class and the vertex descriptor go in
+    the pipeline. Vertex attributes use Slang's `attribute(N)` numbering
+    (declaration order, as `VertexAttribute::location`); every layout has a
+    dynamic stride, set with the vertex buffers. Depth/stencil state is an
+    `MTLDepthStencilState` made with the pipeline; cull mode, winding, fill
+    mode, depth clip and depth bias are kept for the render encoder to set
+    when the pipeline is bound.
+  - `bindPipeline` remembers the pipeline; a dispatch sets it on the compute
+    encoder if needed and flushes push constants first.
+  - The test and sample shader loaders read `.slagmetal` files too, so the
+    compute tests can run on a Mac.
+  - Not yet: depth/stencil formats aren't given to the pipeline (to check
+    whether `MTL4RenderPipelineDescriptor` wants them), format support isn't
+    reported (validation will reject graphics pipelines on Metal until it
+    is), no pipeline cache.
 
 ## Testing
 

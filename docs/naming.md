@@ -174,7 +174,7 @@ New names added while implementing go here once confirmed.
 | Texture descriptors | `TextureDescriptor` (`texture`, `viewType`, `format`, `baseMip`, `mipCount`, `baseLayer`, `layerCount`, `plane`), `RWTextureDescriptor` (`texture`, `viewType`, `format`, `mip`, `baseLayer`, `layerCount`) |
 | `SamplerDescriptor` | `minFilter`, `magFilter`, `mipFilter`, `addressU`, `addressV`, `addressW`, `mipLodBias`, `maxAnisotropy`, `compareEnable`, `compareOp`, `minLod`, `maxLod`, `borderColor`, `reductionMode` |
 | Batch writes | `…DescriptorWrite` (`index`, `descriptor`) per kind: `ConstantBufferDescriptorWrite`, `RawBufferDescriptorWrite`, `StructuredBufferDescriptorWrite`, `TypedBufferDescriptorWrite`, `TextureDescriptorWrite`, `RWTextureDescriptorWrite`, `SamplerDescriptorWrite` |
-| Capabilities | `samplerReduction`, `conservativeRasterization`, `depthBounds` |
+| Capabilities | `samplerReduction`, `conservativeRasterization`, `depthBounds`, `sampleMask` (ADR 0074) |
 | Vertex input | `VertexAttribute` (`location`, `format`, `slot`, `offset`; `location` replaces `semantic`/`semanticIndex`), `VertexInputLayout` (`attributes`, `slots`) |
 | `RasterizerState` | `fillMode`, `cullMode`, `frontCounterClockwise`, `depthBias`, `depthBiasClamp`, `depthBiasSlopeScale`, `depthClip`, `conservativeRasterization` |
 | Depth/stencil | `StencilFaceState` (`failOp`, `depthFailOp`, `passOp`, `compareOp`), `DepthStencilState` (`depthTest`, `depthWrite`, `depthCompareOp`, `stencilTest`, `front`, `back`, `stencilReadMask`, `stencilWriteMask`, `depthBoundsTest`) |
@@ -332,8 +332,8 @@ Grouped by purpose in lowercase namespaces inside `slag` (`limits`, `alignment`,
 | `limits::maxUniqueSamplers` | 4096 | 0033 |
 | `limits::maxColorTargets` | 8 | 0041 |
 | `limits::maxViewports` | 16 | 0037 |
-| `limits::maxVertexAttributes` | 32 | 0038 |
-| `limits::maxVertexBufferSlots` | 32 | 0038 |
+| `limits::maxVertexAttributes` | 31 (32 before 2.0) | 0038, 0074 |
+| `limits::maxVertexBufferSlots` | 28 (32 before 2.0) | 0038, 0074 |
 | `limits::maxAnisotropy` | 16 | 0033 |
 | `limits::maxSamplerLodBias` | 14.0f | 0033 |
 | `alignment::textureCopyOffset` | 512 | 0048 |
@@ -440,6 +440,8 @@ their create functions. Reviewed afterwards: `defragment` kept,
 |---|---|
 | `slag.slang` (`import slag;`) | The Slang module with the slot accessors, in `shaders/` |
 | `SLAG_SHADER_MODULE_DIR` | CMake variable: the folder holding `slag.slang`, for `slangc -I` |
+| `.slagmetal`, `SLAGMETAL 1` | Metal shader files (a header with compute thread group sizes, then a metallib) and their magic line (ADR 0074) |
+| `cmake/SlagMetalShader.cmake` | Writes `.slagmetal` files during the build |
 | `heapResource<T>(slot)`, `heapSampler<T>(slot)` | A resource or sampler from its heap slot, on every target |
 | `nonUniform(slot)` | Marks a slot that varies across threads; a stopgap until Slang supports `NonUniformResourceIndex` on Metal |
 | `SlagHeapEntry<T>`, `SlagMetalHeaps`, `slagMetalHeaps` | Metal internals; prefixed so they never collide with shader names |

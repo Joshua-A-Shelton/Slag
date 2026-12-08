@@ -30,6 +30,7 @@ struct SampleShader
 {
     std::vector<char> spirv;
     std::vector<char> dxil;
+    std::vector<char> metal; // .slagmetal (ADR 0074)
     std::vector<slag::ShaderBinary> binaries;
 
     SampleShader(const std::string& name, const std::string& entry);
