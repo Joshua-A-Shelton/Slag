@@ -19,6 +19,8 @@ this list.
   - the DXC crash on `Load<T>`/`Store<T>` (to DXC);
   - row reads of heap constant buffer matrices, which aren't covered by
     shader-slang/slang#14541 (to Slang).
+  - Metal output bit-casting `bool` for byte address buffer `Load<T>` /
+    `Store<T>` (to Slang; ADR 0074).
 
 - **`ShaderStage::entryPoint` defaults to `"main"`** (ADR 0074), a name
   Metal reserves. For 2.0: keep the default (Metal shaders must name their

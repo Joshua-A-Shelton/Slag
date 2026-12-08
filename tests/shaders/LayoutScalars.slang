@@ -75,7 +75,11 @@ void computeMain(uint3 id : SV_DispatchThreadID)
         emitCopy(structured[1]);
         break;
     case 6: // byte address buffer, Load<T> at byte 16
-        emitCopy(raw.Load<Scalars>(16));
+        __target_switch
+        {
+        case metal: break; // Slang bit-casts bool (ADR 0074)
+        default: emitCopy(raw.Load<Scalars>(16)); break;
+        }
         break;
     case 7: // push constants, leaf by leaf
         put(asuint(g_push.t.a));
@@ -95,7 +99,11 @@ void computeMain(uint3 id : SV_DispatchThreadID)
     case 10: // byte address buffer Store<T> at byte 16
     {
         RWByteAddressBuffer dst = heapResource<RWByteAddressBuffer>(g_push.dst);
-        dst.Store<Scalars>(16, raw.Load<Scalars>(16));
+        __target_switch
+        {
+        case metal: break; // Slang bit-casts bool (ADR 0074)
+        default: dst.Store<Scalars>(16, raw.Load<Scalars>(16)); break;
+        }
         break;
     }
     default:
