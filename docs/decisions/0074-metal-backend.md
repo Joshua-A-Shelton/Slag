@@ -69,7 +69,7 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     is reported through the debug callback and leaves the slot unchanged.
     Rejected: lowering `limits::maxSamplerHeapSize` to 996 everywhere.
 - **Draws and render passes** (decided 2026-12-08):
-  - `GraphicsDeviceCapabilities::multiDrawIndirect` (placeholder name):
+  - `GraphicsDeviceCapabilities::multiDrawIndirect` (named 2026-12-08):
     one capability for a draw count above 1 and the `...IndirectCount`
     draws; false on Metal. Rejected: separate capabilities for the two,
     which are true or false together on every backend.
@@ -100,7 +100,7 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
 | `cmake/SlagMetalShader.cmake` | Writes `.slagmetal` files during the build |
 | `GraphicsDeviceCapabilities::sampleMask` | The pipeline sample mask works |
 | `GraphicsDeviceCapabilities::samplerLodBias` | A nonzero sampler LOD bias works |
-| `GraphicsDeviceCapabilities::multiDrawIndirect` | Multi-draw and draw-count indirect work (placeholder) |
+| `GraphicsDeviceCapabilities::multiDrawIndirect` | Multi-draw and draw-count indirect work |
 
 ## Progress
 
