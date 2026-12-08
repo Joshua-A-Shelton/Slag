@@ -200,7 +200,8 @@ if(SLAG_BACKEND_METAL)
         src/metal/MetalInstance.mm
         src/metal/MetalNotImplemented.mm
         src/metal/MetalPipeline.mm
-        src/metal/MetalSemaphore.mm)
+        src/metal/MetalSemaphore.mm
+        src/metal/MetalTexture.mm)
     target_sources(slag PRIVATE ${_slag_metal_sources})
     # ARC manages the Objective-C objects; Slag's own allocations still go
     # through AllocatorCallbacks (ADR 0066).

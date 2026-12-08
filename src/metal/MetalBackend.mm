@@ -14,3 +14,12 @@ const BackendInfo* slagBackend_metal()
 }
 
 } // namespace slag
+
+namespace slag::metal {
+
+NSString* toNSString(const char* text)
+{
+    return [NSString stringWithUTF8String:text ? text : ""];
+}
+
+} // namespace slag::metal

@@ -1,3 +1,4 @@
+#include "common/Formats.h"
 #include "common/Logging.h"
 #include "metal/MetalBackend.h"
 
@@ -57,6 +58,10 @@ void fillCapabilities(id<MTLDevice> device, GraphicsDeviceCapabilities& capabili
     // All memory is GPU memory the CPU can write (as Vulkan decides for
     // integrated GPUs).
     capabilities.gpuUploadMemory = device.hasUnifiedMemory;
+    // MTLSamplerDescriptor reductionMode and lodBias: Apple10 GPUs only.
+    bool apple10 = [device supportsFamily:MTLGPUFamilyApple10];
+    capabilities.samplerReduction = apple10;
+    capabilities.samplerLodBias = apple10;
 }
 
 void destroyImpl(InstanceImpl* instance)
@@ -86,6 +91,12 @@ Status listDevices(InstanceImpl& instance)
                            "slag: device \"%s\" skipped: %s", mtlDevice.name.UTF8String, failure);
                 continue;
             }
+            FormatSupport formatSupport[pixelFormatCount];
+            queryFormatSupport(mtlDevice, formatSupport);
+            if (!meetsFormatBaseline(instance, mtlDevice.name.UTF8String, formatSupport))
+            {
+                continue;
+            }
             auto* device = instance.allocator.create<GraphicsDeviceImpl>();
             if (!device)
             {
@@ -100,6 +111,10 @@ Status listDevices(InstanceImpl& instance)
             }
             fillInfo(mtlDevice, device->info);
             fillCapabilities(mtlDevice, device->capabilities);
+            for (size_t format = 0; format < pixelFormatCount; ++format)
+            {
+                device->formatSupport[format] = formatSupport[format];
+            }
             if (!instance.devices.pushBack(device))
             {
                 instance.allocator.destroy(device);

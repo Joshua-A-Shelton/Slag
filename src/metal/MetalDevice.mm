@@ -77,6 +77,26 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
         auto* addresses = static_cast<uint64_t*>(device.heapAddresses.contents);
         addresses[0] = device.resourceHeap.gpuAddress;
         addresses[1] = device.samplerHeap.gpuAddress;
+        // Texture and typed buffer views, one per resource slot.
+        MTLResourceViewPoolDescriptor* poolDesc = [MTLResourceViewPoolDescriptor new];
+        poolDesc.resourceViewCount = desc.resourceHeapSize;
+        poolDesc.label = @"slag texture views";
+        device.viewPool = [device.device newTextureViewPoolWithDescriptor:poolDesc error:&error];
+        device.samplers = Vector<void*>(&instance.allocator);
+        bool samplers = device.samplers.reserve(desc.samplerHeapSize);
+        for (uint32_t i = 0; samplers && i < desc.samplerHeapSize; ++i)
+        {
+            samplers = device.samplers.pushBack(nullptr); // within the reserved capacity
+        }
+        if (!device.viewPool || !samplers)
+        {
+            logMessage(messageSink(&instance), MessageSeverity::Error, MessageSource::Slag,
+                       "slag: GraphicsDevice::initialize: creating the descriptor views failed: %s",
+                       error ? error.localizedDescription.UTF8String : "out of host memory");
+            shutdownDevice(&device);
+            return samplers ? Status::OutOfDeviceMemory : Status::OutOfHostMemory;
+        }
+
         [device.residencySet addAllocation:device.resourceHeap];
         [device.residencySet addAllocation:device.samplerHeap];
         [device.residencySet addAllocation:device.heapAddresses];
@@ -148,6 +168,15 @@ void shutdownDevice(GraphicsDeviceCommon* common)
     // they may still use.
     (void)deviceWaitIdle(&device);
     destroyQueues(device);
+    for (void*& sampler : device.samplers)
+    {
+        if (sampler)
+        {
+            CFRelease(sampler);
+            sampler = nullptr;
+        }
+    }
+    device.viewPool = nil;
     device.heapAddresses = nil;
     device.samplerHeap = nil;
     device.resourceHeap = nil;

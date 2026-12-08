@@ -54,6 +54,20 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   - `limits::maxVertexAttributes` drops from 32 to 31, Metal's vertex
     descriptor limit (the same reasoning, applied without a separate
     question).
+- **Textures and samplers** (decided 2026-12-08):
+  - 1D textures and 1D arrays have one mip and no RenderTarget usage, on
+    every backend (ADR 0021): Metal has no 1D mipmaps (MSL spec §6.13).
+    Rejected: a capability.
+  - `GraphicsDeviceCapabilities::samplerLodBias` (placeholder name): a
+    nonzero `SamplerDescriptor::mipLodBias` needs it. True on D3D12 and
+    Vulkan; on Metal only Apple10 GPUs have `MTLSamplerDescriptor.lodBias`.
+    Rejected: cutting `mipLodBias`. `samplerReduction` is likewise Apple10
+    only.
+  - Metal limits unique sampler descriptions per app (996 on Apple7/8,
+    500K from Apple9; identical descriptions share one sampler). The
+    sampler heap keeps 2048 slots; a write Metal can't create a sampler for
+    is reported through the debug callback and leaves the slot unchanged.
+    Rejected: lowering `limits::maxSamplerHeapSize` to 996 everywhere.
 - **API changes go into 2.0 together.** Metal has no multi-draw or
   GPU-count indirect and a stricter split render pass rule (ADR 0073). The
   capabilities for indirect, a portable GPU-driven commands object, and
@@ -74,6 +88,7 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
 | `.slagmetal`, `SLAGMETAL 1` | Metal shader files and their header's magic line |
 | `cmake/SlagMetalShader.cmake` | Writes `.slagmetal` files during the build |
 | `GraphicsDeviceCapabilities::sampleMask` | The pipeline sample mask works |
+| `GraphicsDeviceCapabilities::samplerLodBias` | A nonzero sampler LOD bias works (placeholder) |
 
 ## Progress
 
@@ -203,6 +218,31 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     whether `MTL4RenderPipelineDescriptor` wants them), format support isn't
     reported (validation will reject graphics pipelines on Metal until it
     is), no pipeline cache.
+
+- **2026-12-08, textures and formats** (`MetalTexture.mm`,
+  `MetalDescriptors.mm`, `MetalFormats.mm`):
+  - Format support is a table of what the Apple7 family supports (Apple's
+    Metal feature set tables), adjusted per device: 32-bit float filtering
+    (`supports32BitFloatFiltering`), depth filtering from Apple9, sample
+    counts, read-write tier 2 for `ShaderWriteLoad`, and BC compression.
+    Devices that miss the guaranteed formats are skipped, as elsewhere.
+  - Textures are private storage, placed with `newTextureWithDescriptor:
+    offset:` or in their own allocation, with D3D12's placement alignments.
+    Castable formats and stencil formats add `PixelFormatView` usage;
+    shader-written textures of an atomics format add `ShaderAtomic`.
+  - Attachment views hold the texture, or a whole-texture view in another
+    format; the render pass picks the level and slices.
+  - Texture and typed buffer slots use one `MTLTextureViewPool` with a view
+    per resource slot (`setTextureView:descriptor:atIndex:`,
+    `setTextureViewFromBuffer:...`); the heap entry is the view's
+    `MTLResourceID`. Stencil reads use an `X32_Stencil8` view. Sampler
+    slots hold retained `MTLSamplerState`s (`supportArgumentBuffers`).
+  - Copies use the compute encoder's blit commands; buffer copies of a
+    depth/stencil texture pick the plane with `MTLBlitOption`. Texture-to-
+    texture copies have no plane option and copy both planes.
+  - To check on a Mac: whether the view pool needs residency; buffer copy
+    image strides for non-3D textures (0 is passed); typed buffer views'
+    row length.
 
 ## Testing
 

@@ -43,14 +43,38 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     // Wakes waitSemaphores when a semaphore reaches a value.
     MTLSharedEventListener* eventListener = nil;
     id<MTL4Compiler> compiler = nil; // builds every pipeline
+    // Texture and typed buffer slots: one lightweight view per resource heap
+    // slot, whose MTLResourceID goes in the heap entry. Nothing to release
+    // when a slot is overwritten.
+    id<MTLTextureViewPool> viewPool = nil;
+    // Sampler slots: Metal samplers are objects, kept alive while their slot
+    // holds them (id<MTLSamplerState>, bridged and retained; null if empty).
+    Vector<void*> samplers;
+};
+
+struct TextureImpl : TextureCommon
+{
+    id<MTLTexture> texture = nil; // placed in a block's heap, or its own allocation
+};
+
+struct AttachmentViewImpl : AttachmentViewCommon
+{
+    // The texture, or a view of it in another format. Render passes pick the
+    // mip and layers (AttachmentViewCommon), since Metal attachments name a
+    // level, slice and depth plane rather than a view.
+    id<MTLTexture> texture = nil;
 };
 
 // Vertex buffer slot N is buffer index vertexBufferBase + N; 0-2 belong to
 // the shader contract (ADR 0073), so 28 slots fit Metal's 31 indices.
 constexpr uint32_t vertexBufferBase = 3;
 
+NSString* toNSString(const char* text); // null is the empty string
 MTLPixelFormat toMTLPixelFormat(PixelFormat format);
 MTLVertexFormat toMTLVertexFormat(PixelFormat format);
+MTLCompareFunction toMTLCompareFunction(CompareOp op);
+// The FormatSupport of every PixelFormat; support has pixelFormatCount entries.
+void queryFormatSupport(id<MTLDevice> device, FormatSupport* support);
 
 struct PipelineImpl : PipelineCommon
 {

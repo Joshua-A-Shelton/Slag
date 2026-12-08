@@ -19,6 +19,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   `computeMain`, since Metal reserves `main`.
 - `GraphicsDeviceCapabilities::sampleMask`: a pipeline sample mask other
   than all ones needs it; Metal has none (ADR 0074).
+- `GraphicsDeviceCapabilities::samplerLodBias`: a nonzero
+  `SamplerDescriptor::mipLodBias` needs it; Metal has it on Apple10 GPUs
+  only (ADR 0074).
 - `.slagmetal` shader files for Metal: a metallib behind a header with each
   compute entry point's thread group size, which Metal needs at dispatch
   (ADR 0074).
@@ -28,6 +31,8 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - `limits::maxVertexBufferSlots` is 28 (was 32) and
   `limits::maxVertexAttributes` 31 (was 32), within Metal's limits
   (ADR 0074).
+- 1D textures and 1D arrays have one mip and can't be render targets,
+  on every backend; Metal has neither (ADRs 0021, 0074).
 - `WindowKind` values from 0x80 up are reserved for external backends, as
   `Backend` and `ShaderFormat` values are (ADR 0055).
 

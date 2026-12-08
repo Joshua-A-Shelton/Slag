@@ -115,7 +115,143 @@ constexpr MTLVertexFormat vertexFormats[] = {
 };
 static_assert(sizeof(vertexFormats) / sizeof(vertexFormats[0]) == pixelFormatCount, "one entry per PixelFormat");
 
+// What the Apple7 family (every Metal 4 GPU) supports per format, from
+// Apple's Metal feature set tables; queryFormatSupport adds what varies by
+// device. Multisample4 marks the formats that have MSAA at all.
+constexpr FormatSupport S = FormatSupport::Sampled;
+constexpr FormatSupport F = FormatSupport::LinearFilter;
+constexpr FormatSupport R = FormatSupport::RenderTarget;
+constexpr FormatSupport B = FormatSupport::Blend;
+constexpr FormatSupport M = FormatSupport::Multisample4;
+constexpr FormatSupport W = FormatSupport::ShaderWrite;
+constexpr FormatSupport A = FormatSupport::Atomics;
+constexpr FormatSupport D = FormatSupport::DepthStencil;
+constexpr FormatSupport T = FormatSupport::TypedBuffer;   // texture buffer read
+constexpr FormatSupport U = FormatSupport::RWTypedBuffer; // texture buffer write
+// ShaderWriteLoad: read_write textures, on read-write tier 2 devices. The
+// same formats have read_write texture buffers.
+constexpr FormatSupport L = FormatSupport::ShaderWriteLoad;
+constexpr FormatSupport N = FormatSupport::None;
+
+constexpr FormatSupport apple7Support[] = {
+    N,
+
+    S | F | R | B | M | W | L | T | U, // R8Unorm
+    S | F | R | B | M | W | T | U,     // R8Snorm
+    S | R | M | W | L | T | U,         // R8Uint
+    S | R | M | W | L | T | U,         // R8Sint
+    S | F | R | B | M | W | T | U,     // R8G8Unorm
+    S | F | R | B | M | W | T | U,     // R8G8Snorm
+    S | R | M | W | T | U,             // R8G8Uint
+    S | R | M | W | T | U,             // R8G8Sint
+    S | F | R | B | M | W | L | T | U, // R8G8B8A8Unorm
+    S | F | R | B | M,                 // R8G8B8A8UnormSrgb
+    S | F | R | B | M | W | T | U,     // R8G8B8A8Snorm
+    S | R | M | W | L | T | U,         // R8G8B8A8Uint
+    S | R | M | W | L | T | U,         // R8G8B8A8Sint
+    S | F | R | B | M | W | T,         // B8G8R8A8Unorm: texture buffers read only
+    S | F | R | B | M,                 // B8G8R8A8UnormSrgb
+
+    S | F | R | B | M | W | T | U,     // R16Unorm
+    S | F | R | B | M | W | T | U,     // R16Snorm
+    S | R | M | W | L | T | U,         // R16Uint
+    S | R | M | W | L | T | U,         // R16Sint
+    S | F | R | B | M | W | L | T | U, // R16Float
+    S | F | R | B | M | W | T | U,     // R16G16Unorm
+    S | F | R | B | M | W | T | U,     // R16G16Snorm
+    S | R | M | W | T | U,             // R16G16Uint
+    S | R | M | W | T | U,             // R16G16Sint
+    S | F | R | B | M | W | T | U,     // R16G16Float
+    S | F | R | B | M | W | T | U,     // R16G16B16A16Unorm
+    S | F | R | B | M | W | T | U,     // R16G16B16A16Snorm
+    S | R | M | W | L | T | U,         // R16G16B16A16Uint
+    S | R | M | W | L | T | U,         // R16G16B16A16Sint
+    S | F | R | B | M | W | L | T | U, // R16G16B16A16Float
+
+    // 32-bit float filtering depends on the device.
+    S | R | M | W | L | A | T | U, // R32Uint
+    S | R | M | W | L | A | T | U, // R32Sint
+    S | R | B | M | W | L | T | U, // R32Float
+    S | R | M | W | T | U,         // R32G32Uint
+    S | R | M | W | T | U,         // R32G32Sint
+    S | R | B | M | W | T | U,     // R32G32Float
+    N,                             // R32G32B32Uint: vertex attributes only
+    N,                             // R32G32B32Sint
+    N,                             // R32G32B32Float
+    S | R | M | W | L | T | U,     // R32G32B32A32Uint
+    S | R | M | W | L | T | U,     // R32G32B32A32Sint
+    S | R | B | M | W | L | T | U, // R32G32B32A32Float
+
+    S | F | R | B | M | W | T | U, // R10G10B10A2Unorm
+    S | R | M | W | T | U,         // R10G10B10A2Uint
+    S | F | R | B | M | W | T | U, // R11G11B10Float
+    S | F | R | B | M | W,         // R9G9B9E5SharedExp (Slag allows sampling only)
+
+    S | F | M | D, // D16Unorm
+    S | M | D,     // D32Float: filtering from Apple9
+    S | M | D,     // D32FloatS8Uint
+
+    S | F,
+    S | F,
+    S | F,
+    S | F,
+    S | F,
+    S | F, // BC1 to BC5: if the device has BC
+    S | F,
+    S | F,
+    S | F,
+    S | F,
+    S | F,
+    S | F, // BC5 to BC7
+};
+static_assert(sizeof(apple7Support) / sizeof(apple7Support[0]) == pixelFormatCount, "one entry per PixelFormat");
+
 } // namespace
+
+void queryFormatSupport(id<MTLDevice> device, FormatSupport* support)
+{
+    bool floatFiltering = device.supports32BitFloatFiltering;
+    bool apple9 = [device supportsFamily:MTLGPUFamilyApple9];
+    bool readWriteTier2 = device.readWriteTextureSupport == MTLReadWriteTextureTier2;
+    FormatSupport msaa = FormatSupport::None;
+    msaa |= [device supportsTextureSampleCount:2] ? FormatSupport::Multisample2 : FormatSupport::None;
+    msaa |= [device supportsTextureSampleCount:4] ? FormatSupport::Multisample4 : FormatSupport::None;
+    msaa |= [device supportsTextureSampleCount:8] ? FormatSupport::Multisample8 : FormatSupport::None;
+    for (size_t index = 0; index < pixelFormatCount; ++index)
+    {
+        auto format = static_cast<PixelFormat>(index);
+        const FormatInfo& info = formatInfo(format);
+        FormatSupport value = apple7Support[index];
+        if ((value & M) != N)
+        {
+            value = (value & ~M) | msaa;
+        }
+        if (!readWriteTier2)
+        {
+            value &= ~L;
+        }
+        bool float32 = format == PixelFormat::R32Float || format == PixelFormat::R32G32Float ||
+                       format == PixelFormat::R32G32B32A32Float;
+        if (float32 && floatFiltering)
+        {
+            value |= F;
+        }
+        if ((format == PixelFormat::D32Float || format == PixelFormat::D32FloatS8Uint) && apple9)
+        {
+            value |= F;
+        }
+        if ((info.traits & FormatTraits::Compressed) != FormatTraits::None && !device.supportsBCTextureCompression)
+        {
+            value = N;
+        }
+        if (vertexFormats[index] != MTLVertexFormatInvalid)
+        {
+            value |= FormatSupport::VertexBuffer;
+        }
+        // Never more than Slag exposes (the "—" entries).
+        support[index] = value & info.allowed;
+    }
+}
 
 MTLPixelFormat toMTLPixelFormat(PixelFormat format)
 {

@@ -174,7 +174,7 @@ New names added while implementing go here once confirmed.
 | Texture descriptors | `TextureDescriptor` (`texture`, `viewType`, `format`, `baseMip`, `mipCount`, `baseLayer`, `layerCount`, `plane`), `RWTextureDescriptor` (`texture`, `viewType`, `format`, `mip`, `baseLayer`, `layerCount`) |
 | `SamplerDescriptor` | `minFilter`, `magFilter`, `mipFilter`, `addressU`, `addressV`, `addressW`, `mipLodBias`, `maxAnisotropy`, `compareEnable`, `compareOp`, `minLod`, `maxLod`, `borderColor`, `reductionMode` |
 | Batch writes | `…DescriptorWrite` (`index`, `descriptor`) per kind: `ConstantBufferDescriptorWrite`, `RawBufferDescriptorWrite`, `StructuredBufferDescriptorWrite`, `TypedBufferDescriptorWrite`, `TextureDescriptorWrite`, `RWTextureDescriptorWrite`, `SamplerDescriptorWrite` |
-| Capabilities | `samplerReduction`, `conservativeRasterization`, `depthBounds`, `sampleMask` (ADR 0074) |
+| Capabilities | `samplerReduction`, `conservativeRasterization`, `depthBounds`, `sampleMask` (ADR 0074), `samplerLodBias` (placeholder, ADR 0074) |
 | Vertex input | `VertexAttribute` (`location`, `format`, `slot`, `offset`; `location` replaces `semantic`/`semanticIndex`), `VertexInputLayout` (`attributes`, `slots`) |
 | `RasterizerState` | `fillMode`, `cullMode`, `frontCounterClockwise`, `depthBias`, `depthBiasClamp`, `depthBiasSlopeScale`, `depthClip`, `conservativeRasterization` |
 | Depth/stencil | `StencilFaceState` (`failOp`, `depthFailOp`, `passOp`, `compareOp`), `DepthStencilState` (`depthTest`, `depthWrite`, `depthCompareOp`, `stencilTest`, `front`, `back`, `stencilReadMask`, `stencilWriteMask`, `depthBoundsTest`) |

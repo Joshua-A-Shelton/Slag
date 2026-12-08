@@ -3,6 +3,7 @@
 // encoders, everything else one compute encoder (Metal 4 merges blit into
 // it).
 
+#include "common/Formats.h"
 #include "common/Logging.h"
 #include "metal/MetalBackend.h"
 
@@ -127,11 +128,6 @@ void releaseChunks(CommandBufferImpl& commandBuffer)
         (void)buffer; // released at the end of this scope
     }
     commandBuffer.pushChunks.clear();
-}
-
-NSString* toNSString(const char* text)
-{
-    return [NSString stringWithUTF8String:text ? text : ""];
 }
 
 } // namespace
@@ -374,6 +370,86 @@ void cmdCopyBuffer(CommandBufferCommon* object, BufferCommon* destination, uint6
                                          toBuffer:static_cast<BufferImpl*>(destination)->buffer
                                 destinationOffset:destinationOffset
                                              size:size];
+}
+
+namespace {
+
+// Metal's slice is Slag's layer (cube faces included); 3D textures pick the
+// slice through the origin's z.
+MTLOrigin origin(const TextureLocation& location)
+{
+    return MTLOriginMake(location.x, location.y, location.z);
+}
+
+// Buffer copies of a depth/stencil texture name the plane.
+MTLBlitOption planeOption(const TextureCommon& texture, TexturePlane plane)
+{
+    if (!hasTraits(texture.format, FormatTraits::Stencil))
+    {
+        return MTLBlitOptionNone;
+    }
+    return plane == TexturePlane::Stencil ? MTLBlitOptionStencilFromDepthStencil : MTLBlitOptionDepthFromDepthStencil;
+}
+
+} // namespace
+
+// Texture-to-texture copies take every plane: Metal has no plane option
+// here, so a depth/stencil copy of one plane copies the other as well.
+void cmdCopyTexture(CommandBufferCommon* object, const TextureLocation& destination, const TextureLocation& source,
+                    uint32_t width, uint32_t height, uint32_t depth)
+{
+    auto& commandBuffer = *static_cast<CommandBufferImpl*>(object);
+    [computeEncoder(commandBuffer) copyFromTexture:static_cast<TextureImpl*>(source.texture)->texture
+                                       sourceSlice:source.layer
+                                       sourceLevel:source.mip
+                                      sourceOrigin:origin(source)
+                                        sourceSize:MTLSizeMake(width, height, depth)
+                                         toTexture:static_cast<TextureImpl*>(destination.texture)->texture
+                                  destinationSlice:destination.layer
+                                  destinationLevel:destination.mip
+                                 destinationOrigin:origin(destination)];
+}
+
+void cmdCopyBufferTexture(CommandBufferCommon* object, bool toTexture, const TextureLocation& texture,
+                          const BufferLocation& buffer, uint32_t width, uint32_t height, uint32_t depth)
+{
+    auto& commandBuffer = *static_cast<CommandBufferImpl*>(object);
+    auto* textureObject = static_cast<TextureImpl*>(texture.texture);
+    id<MTLBuffer> mtlBuffer = static_cast<BufferImpl*>(buffer.buffer)->buffer;
+    // Slag's row pitch is in bytes, as Metal's is. Slices of a 3D copy are
+    // rowPitch * rows apart (ADR 0048); other copies have one image.
+    uint32_t block = blockDimension(textureObject->format);
+    uint64_t rows = (height + block - 1) / block;
+    uint64_t bytesPerImage = textureObject->type == TextureType::Texture3D ? buffer.rowPitch * rows : 0;
+    MTLSize size = MTLSizeMake(width, height, depth);
+    MTLBlitOption options = planeOption(*textureObject, texture.plane);
+    id<MTL4ComputeCommandEncoder> encoder = computeEncoder(commandBuffer);
+    if (toTexture)
+    {
+        [encoder copyFromBuffer:mtlBuffer
+                   sourceOffset:buffer.offset
+              sourceBytesPerRow:buffer.rowPitch
+            sourceBytesPerImage:bytesPerImage
+                     sourceSize:size
+                      toTexture:textureObject->texture
+               destinationSlice:texture.layer
+               destinationLevel:texture.mip
+              destinationOrigin:origin(texture)
+                        options:options];
+    }
+    else
+    {
+        [encoder copyFromTexture:textureObject->texture
+                         sourceSlice:texture.layer
+                         sourceLevel:texture.mip
+                        sourceOrigin:origin(texture)
+                          sourceSize:size
+                            toBuffer:mtlBuffer
+                   destinationOffset:buffer.offset
+              destinationBytesPerRow:buffer.rowPitch
+            destinationBytesPerImage:bytesPerImage
+                             options:options];
+    }
 }
 
 // Labels span encoders, so they go on the command buffer. Metal has no

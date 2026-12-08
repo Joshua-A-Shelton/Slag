@@ -15,11 +15,6 @@ uint64_t alignUp(uint64_t value, uint64_t alignment)
     return (value + alignment - 1) / alignment * alignment;
 }
 
-NSString* label(const char* debugName)
-{
-    return debugName && *debugName ? [NSString stringWithUTF8String:debugName] : nil;
-}
-
 void fillBuffer(BufferImpl& buffer, MemoryKind kind)
 {
     buffer.kind = kind;
@@ -89,7 +84,7 @@ Result<MemoryBlockCommon*> createMemoryBlock(GraphicsDeviceCommon* common, const
             device.instance->allocator.destroy(block);
             return Status::OutOfDeviceMemory;
         }
-        block->heap.label = label(desc.debugName);
+        block->heap.label = toNSString(desc.debugName);
     }
     addResidency(device, block->heap);
     return static_cast<MemoryBlockCommon*>(block);
@@ -129,7 +124,7 @@ Result<BufferCommon*> createBuffer(GraphicsDeviceCommon* common, const BufferDes
             device.instance->allocator.destroy(buffer);
             return Status::OutOfDeviceMemory;
         }
-        buffer->buffer.label = label(desc.debugName);
+        buffer->buffer.label = toNSString(desc.debugName);
     }
     if (!block)
     {

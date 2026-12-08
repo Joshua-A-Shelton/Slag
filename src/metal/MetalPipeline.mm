@@ -189,30 +189,6 @@ MTLColorWriteMask toWriteMask(ColorWriteMask mask)
     return result;
 }
 
-MTLCompareFunction toCompare(CompareOp op)
-{
-    switch (op)
-    {
-    case CompareOp::Never:
-        return MTLCompareFunctionNever;
-    case CompareOp::Less:
-        return MTLCompareFunctionLess;
-    case CompareOp::Equal:
-        return MTLCompareFunctionEqual;
-    case CompareOp::LessEqual:
-        return MTLCompareFunctionLessEqual;
-    case CompareOp::Greater:
-        return MTLCompareFunctionGreater;
-    case CompareOp::NotEqual:
-        return MTLCompareFunctionNotEqual;
-    case CompareOp::GreaterEqual:
-        return MTLCompareFunctionGreaterEqual;
-    case CompareOp::Always:
-        return MTLCompareFunctionAlways;
-    }
-    return MTLCompareFunctionAlways;
-}
-
 MTLStencilOperation toStencilOperation(StencilOp op)
 {
     switch (op)
@@ -243,7 +219,7 @@ MTLStencilDescriptor* toStencil(const StencilFaceState& face, const DepthStencil
     stencil.stencilFailureOperation = toStencilOperation(face.failOp);
     stencil.depthFailureOperation = toStencilOperation(face.depthFailOp);
     stencil.depthStencilPassOperation = toStencilOperation(face.passOp);
-    stencil.stencilCompareFunction = toCompare(face.compareOp);
+    stencil.stencilCompareFunction = toMTLCompareFunction(face.compareOp);
     stencil.readMask = state.stencilReadMask;
     stencil.writeMask = state.stencilWriteMask;
     return stencil;
@@ -310,6 +286,30 @@ void setRasterizer(const RasterizerState& rasterizer, PipelineImpl& pipeline)
 }
 
 } // namespace
+
+MTLCompareFunction toMTLCompareFunction(CompareOp op)
+{
+    switch (op)
+    {
+    case CompareOp::Never:
+        return MTLCompareFunctionNever;
+    case CompareOp::Less:
+        return MTLCompareFunctionLess;
+    case CompareOp::Equal:
+        return MTLCompareFunctionEqual;
+    case CompareOp::LessEqual:
+        return MTLCompareFunctionLessEqual;
+    case CompareOp::Greater:
+        return MTLCompareFunctionGreater;
+    case CompareOp::NotEqual:
+        return MTLCompareFunctionNotEqual;
+    case CompareOp::GreaterEqual:
+        return MTLCompareFunctionGreaterEqual;
+    case CompareOp::Always:
+        return MTLCompareFunctionAlways;
+    }
+    return MTLCompareFunctionAlways;
+}
 
 Result<PipelineCommon*> createComputePipeline(GraphicsDeviceCommon* common, const ComputePipelineDesc& desc)
 {
@@ -426,7 +426,7 @@ Result<PipelineCommon*> createGraphicsPipeline(GraphicsDeviceCommon* common, con
         const DepthStencilState& state = desc.depthStencil;
         MTLDepthStencilDescriptor* depthStencilDesc = [MTLDepthStencilDescriptor new];
         depthStencilDesc.depthCompareFunction =
-            state.depthTest ? toCompare(state.depthCompareOp) : MTLCompareFunctionAlways;
+            state.depthTest ? toMTLCompareFunction(state.depthCompareOp) : MTLCompareFunctionAlways;
         depthStencilDesc.depthWriteEnabled = state.depthTest && state.depthWrite;
         if (state.stencilTest)
         {

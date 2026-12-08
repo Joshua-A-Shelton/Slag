@@ -50,29 +50,6 @@ Result<TimestampCalibration> calibrateTimestamps(const CommandQueueCommon* queue
     return Status::Unsupported;
 }
 
-Result<TextureCommon*> createTexture(GraphicsDeviceCommon* device, const TextureCreateInfo& info)
-{
-    return Status::Unsupported;
-}
-
-void destroyTexture(GraphicsDeviceCommon* device, TextureCommon* texture) {}
-
-PlacementInfo texturePlacementInfo(const GraphicsDeviceCommon* device, const TextureCreateInfo& info)
-{
-    return {};
-}
-
-Result<AttachmentViewCommon*> createAttachmentView(GraphicsDeviceCommon* device, const AttachmentViewDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void destroyAttachmentView(GraphicsDeviceCommon* device, AttachmentViewCommon* view) {}
-
-void writeTextureDescriptor(GraphicsDeviceCommon* device, uint32_t index, const TextureDescriptorInfo& info) {}
-
-void writeSamplerDescriptor(GraphicsDeviceCommon* device, uint32_t index, const SamplerDescriptor& descriptor) {}
-
 void cmdBeginRendering(CommandBufferCommon* commandBuffer, const RenderingDesc& desc, uint32_t width, uint32_t height,
                        uint32_t layerCount)
 {}
@@ -107,14 +84,6 @@ void cmdDrawIndexed(CommandBufferCommon* commandBuffer, uint32_t indexCount, uin
 
 void cmdResolveTexture(CommandBufferCommon* commandBuffer, TextureCommon* destination, uint32_t destinationMip,
                        uint32_t destinationLayer, TextureCommon* source, uint32_t sourceLayer)
-{}
-
-void cmdCopyTexture(CommandBufferCommon* commandBuffer, const TextureLocation& destination,
-                    const TextureLocation& source, uint32_t width, uint32_t height, uint32_t depth)
-{}
-
-void cmdCopyBufferTexture(CommandBufferCommon* commandBuffer, bool toTexture, const TextureLocation& texture,
-                          const BufferLocation& buffer, uint32_t width, uint32_t height, uint32_t depth)
 {}
 
 Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* device, const SwapchainDesc& desc)
