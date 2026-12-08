@@ -447,6 +447,7 @@ Result<PipelineCommon*> createGraphicsPipeline(GraphicsDeviceCommon* common, con
 }
 
 // Metal 4's MTL4Archive could hold pipelines between runs; not used yet.
+// Nothing to save: the system shader cache stands in (ADR 0074).
 size_t pipelineCacheData(const GraphicsDeviceCommon*, std::span<std::byte>)
 {
     return 0;

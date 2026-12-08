@@ -105,6 +105,13 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     tear), switchable on any present; Mailbox is unsupported.
   - The library links QuartzCore (`CAMetalLayer`) and CoreGraphics (layer
     color spaces), system frameworks never named in public headers.
+- **No pipeline cache** (decided 2026-12-08): Metal ignores
+  `pipelineCacheData` at initialize (Info message) and
+  `pipelineCacheData()` returns 0 bytes. `MTL4Archive` loads and saves only
+  through files, so mapping ADR 0043's in-memory blob onto it would mean
+  hidden temporary-file I/O, and macOS already caches compiled shaders per
+  app. Rejected: archives through temporary files. Revisit if Metal gains
+  in-memory archives.
 - **API changes go into 2.0 together.** Metal has no multi-draw or
   GPU-count indirect and a stricter split render pass rule (ADR 0073). The
   capabilities for indirect, a portable GPU-driven commands object, and
@@ -183,8 +190,8 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   - `memoryBudget`: unified memory, so only `shared` is filled:
     `recommendedMaxWorkingSetSize` as the budget, `currentAllocatedSize` as
     the usage.
-  - Not yet: pipeline cache data is ignored with an Info message (Metal 4's
-    `MTL4Archive` is the candidate); device loss isn't detected (it will
+  - Pipeline cache data is ignored with an Info message (see Decision:
+    no pipeline cache); device loss isn't detected (it will
     come from command buffer feedback at submit). Unchecked: the sampler
     count limit for argument buffers, against `samplerHeapSize`'s default
     of 2048.
@@ -392,8 +399,9 @@ samples run by hand on Apple silicon, as Vulkan's do on real GPUs
 Backend tests are registered for Metal wherever the backend implements
 what they use, so a run on a Mac checks the notes marked "To check on a
 Mac" above; "multi-layer passes clear 3D slices and array layers" covers
-layered rendering. Not registered yet, until the backend has them: buffer layouts (see the shader path), indirect draws with a GPU count (`multiDrawIndirect` is
-false), the pipeline cache blob, and matrices in heap
-and root constant buffers (a layout question too). Swapchains have no
+layered rendering; the pipeline cache test passes with Metal's empty blob.
+Not registered: buffer layouts and matrices in heap and root constant
+buffers (both wait on the shader path's layout question), and indirect
+draws with a GPU count (`multiDrawIndirect` is false). Swapchains have no
 backend test on any backend; the samples, run with `--backend metal`,
 cover them.

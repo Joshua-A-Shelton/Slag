@@ -43,10 +43,12 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
     InstanceCommon& instance = *device.instance;
     @autoreleasepool
     {
+        // No pipeline cache on Metal (ADR 0074): MTL4Archive only loads from
+        // files, and macOS caches compiled shaders per app by itself.
         if (!desc.pipelineCacheData.empty())
         {
             logMessage(messageSink(&instance), MessageSeverity::Info, MessageSource::Slag,
-                       "slag: GraphicsDevice::initialize: Metal doesn't use pipeline cache data yet; ignored");
+                       "slag: GraphicsDevice::initialize: Metal has no pipeline cache; the data is ignored");
         }
 
         NSError* error = nil;

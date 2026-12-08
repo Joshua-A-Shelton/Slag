@@ -231,7 +231,7 @@ public:
 
     // The pipeline cache blob to save for the next run (ADR 0043): fills
     // `data` and returns the size (call with an empty span to size it).
-    // Thread-safe.
+    // Always 0 on Metal, which relies on the system shader cache. Thread-safe.
     size_t pipelineCacheData(std::span<std::byte> data) const;
 
     // Waits for all queues. No submits or presents may run meanwhile (ADR 0068).

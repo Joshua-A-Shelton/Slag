@@ -6,6 +6,8 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- Metal ignores pipeline cache data and saves an empty blob, relying on
+  the system shader cache (ADRs 0043, 0074).
 - Metal depth bounds test on Apple10 GPUs, and a backend test that the
   test compares the stored depth on every backend (ADRs 0040, 0074).
 - Metal defragmentation: moved resources keep their pointers and contents

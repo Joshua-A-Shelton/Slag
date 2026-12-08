@@ -136,6 +136,7 @@ void runFillBuffer(TestInstance& test, slag::GraphicsDevice* device, bool indire
 
 // Pipeline cache (ADR 0043): a blob saved after creating a pipeline seeds
 // the next initialize; a blob from elsewhere is discarded without errors.
+// Metal saves an empty blob and ignores what it is given (ADR 0074).
 void testPipelineCache(slag::Backend backend)
 {
     TestInstance test(backend);
@@ -416,5 +417,12 @@ TEST_CASE("Vulkan: the pipeline cache blob round-trips and rejects foreign blobs
 TEST_CASE("D3D12: the pipeline cache blob round-trips and rejects foreign blobs")
 {
     testPipelineCache(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: the pipeline cache blob round-trips and rejects foreign blobs")
+{
+    testPipelineCache(slag::Backend::Metal); // an empty blob: Metal has no cache (ADR 0074)
 }
 #endif

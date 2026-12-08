@@ -21,6 +21,10 @@
 | Save | `Serialize` | `vkGetPipelineCacheData` |
 | Mismatched blob | driver-mismatch error on load → discard | header check → discard |
 
+Metal (ADR 0074) has no pipeline cache: it ignores the input blob (Info)
+and saves an empty one. `MTL4Archive` only loads from and saves to files,
+and macOS caches compiled shaders per app.
+
 ## D3D12 cache keys (decided 2026-10-23)
 
 `ID3D12PipelineLibrary` stores pipelines under a name. Slag derives the name
