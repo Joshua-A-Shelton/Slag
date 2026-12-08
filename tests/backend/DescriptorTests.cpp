@@ -300,6 +300,158 @@ void testRootConstantBuffer(slag::Backend backend)
     test.checkNoErrors();
 }
 
+// Matrices from a heap constant buffer and the root constant buffer
+// (Matrices.slang), whole and one row at a time, in the default
+// (column-major) constant buffer packing: each column starts a 16-byte
+// register.
+//
+// Known Slang bug (ADR 0034, "Matrices in heap constant buffers"): on Vulkan,
+// matrices in heap constant buffers read wrong. Row reads are wrong on every
+// driver tried; whole loads on NVIDIA (shader-slang/slang#14541). Those checks
+// warn instead of failing, so a fixed Slang shows up as no warnings.
+void testMatrixConstants(slag::Backend backend)
+{
+    TestInstance test(backend);
+    slag::GraphicsDevice* device = test.firstDevice();
+    REQUIRE(device);
+    REQUIRE(static_cast<bool>(device->initialize({})));
+    std::vector<char> spirv;
+    std::vector<char> dxil;
+    slag::Pipeline* pipeline = computePipeline(device, "Matrices", spirv, dxil);
+    REQUIRE(pipeline);
+
+    // The heap's constants at 0, the root's at 256.
+    slag::Buffer* constants =
+        device->createBuffer({.size = 512, .placement = slag::Placement::automatic(slag::MemoryKind::Upload)}).value();
+    slag::Buffer* output =
+        device->createBuffer({.size = 24 * 16, .placement = slag::Placement::automatic(slag::MemoryKind::GpuOnly)})
+            .value();
+    slag::Buffer* readback =
+        device->createBuffer({.size = 24 * 16, .placement = slag::Placement::automatic(slag::MemoryKind::Readback)})
+            .value();
+    REQUIRE(constants);
+    REQUIRE(output);
+    REQUIRE(readback);
+    auto square = [](int r, int c) {
+        return static_cast<float>(10 * r + c + 1);
+    };
+    auto wide = [](int r, int c) {
+        return static_cast<float>(100 + 10 * r + c);
+    };
+    auto* floats = static_cast<float*>(constants->mappedData());
+    std::memset(floats, 0, 512);
+    for (int c = 0; c < 4; ++c)
+    {
+        for (int r = 0; r < 4; ++r)
+        {
+            floats[c * 4 + r] = square(r, c);
+            floats[64 + c * 4 + r] = square(r, c) + 1000.0f; // the root's
+        }
+        for (int r = 0; r < 3; ++r)
+        {
+            floats[16 + c * 4 + r] = wide(r, c);
+        }
+    }
+    enum Slot : uint32_t
+    {
+        ConstantsSlot = 30,
+        OutputSlot,
+    };
+    device->writeConstantBuffer(ConstantsSlot, {.address = constants->gpuAddress(), .size = 256});
+    device->writeRWStructuredBuffer(OutputSlot, {.buffer = output, .offset = 0, .count = 24, .stride = 16});
+
+    slag::CommandBuffer* commandBuffer =
+        device->createCommandBuffer({.queueType = slag::CommandQueueType::Compute}).value();
+    REQUIRE(commandBuffer);
+    REQUIRE(static_cast<bool>(commandBuffer->begin()));
+    commandBuffer->bindPipeline(pipeline);
+    const uint32_t push[] = {ConstantsSlot, OutputSlot};
+    commandBuffer->pushConstants(push, sizeof(push));
+    commandBuffer->setConstantBuffer(constants->gpuAddress() + 256, 256);
+    commandBuffer->dispatch(1, 1, 1);
+    slag::BufferBarrier toCopy = {.syncBefore = slag::BarrierSync::ComputeShading,
+                                  .syncAfter = slag::BarrierSync::Copy,
+                                  .accessBefore = slag::BarrierAccess::ShaderWrite,
+                                  .accessAfter = slag::BarrierAccess::CopySource,
+                                  .buffer = output};
+    commandBuffer->barrier({}, {&toCopy, 1});
+    commandBuffer->copyBuffer(readback, 0, output, 0, 24 * 16);
+    REQUIRE(static_cast<bool>(commandBuffer->end()));
+    slag::Semaphore* semaphore = device->createSemaphore({}).value();
+    slag::SemaphoreValue done = {semaphore, 1};
+    slag::CommandBuffer* commandBuffers[] = {commandBuffer};
+    REQUIRE(static_cast<bool>(device->commandQueue(slag::CommandQueueType::Compute)
+                                  ->submit({.commandBuffers = commandBuffers, .signals = {&done, 1}})));
+    REQUIRE(static_cast<bool>(done.semaphore->wait(done.value, 5'000'000'000)));
+
+    const auto* results = static_cast<const Float4*>(readback->mappedData());
+    auto row = [](auto element, int r) {
+        return Float4{element(r, 0), element(r, 1), element(r, 2), element(r, 3)};
+    };
+    auto product = [](auto element) { // times (1, 2, 3, 4)
+        float out[4];
+        for (int r = 0; r < 4; ++r)
+        {
+            out[r] = element(r, 0) + 2.0f * element(r, 1) + 3.0f * element(r, 2) + 4.0f * element(r, 3);
+        }
+        return Float4{out[0], out[1], out[2], out[3]};
+    };
+    auto root = [&](int r, int c) {
+        return square(r, c) + 1000.0f;
+    };
+    auto text = [](const Float4& v) {
+        return "(" + std::to_string(v.x) + ", " + std::to_string(v.y) + ", " + std::to_string(v.z) + ", " +
+               std::to_string(v.w) + ")";
+    };
+    auto expect = [&](const Float4& actual, const Float4& expected) {
+        INFO("actual ", text(actual), ", expected ", text(expected));
+        CHECK(equal(actual, expected));
+    };
+    const bool heapKnownBroken = backend == slag::Backend::Vulkan;
+    auto expectHeap = [&](const Float4& actual, const Float4& expected) {
+        if (!heapKnownBroken)
+        {
+            expect(actual, expected);
+            return;
+        }
+        INFO("known Slang bug, ADR 0034: actual ", text(actual), ", expected ", text(expected));
+        WARN(equal(actual, expected));
+    };
+    for (int r = 0; r < 4; ++r)
+    {
+        CAPTURE(r);
+        expectHeap(results[r], row(square, r));
+        expect(results[8 + r], row(root, r));
+    }
+    expectHeap(results[4], product(square));
+    for (int r = 0; r < 3; ++r)
+    {
+        CAPTURE(r);
+        expectHeap(results[5 + r], row(wide, r));
+    }
+    expect(results[12], product(root));
+    for (int r = 0; r < 4; ++r) // one row at a time
+    {
+        CAPTURE(r);
+        expectHeap(results[13 + r], row(square, r));
+        expect(results[20 + r], row(root, r));
+    }
+    for (int r = 0; r < 3; ++r)
+    {
+        CAPTURE(r);
+        expectHeap(results[17 + r], row(wide, r));
+    }
+
+    device->destroy(semaphore);
+    device->destroy(commandBuffer);
+    device->destroy(constants);
+    device->destroy(output);
+    device->destroy(readback);
+    device->destroy(pipeline);
+    device->shutdown();
+    test.checkNoErrors();
+}
+
 #ifdef SLAG_VALIDATION
 // Slot tracking (ADR 0031): destroying a resource still in slots logs one
 // Info message; clearing or overwriting the slot first doesn't. On D3D12 the
@@ -412,6 +564,20 @@ TEST_CASE("Vulkan: the root constant buffer slot")
 TEST_CASE("D3D12: the root constant buffer slot")
 {
     testRootConstantBuffer(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_VULKAN
+TEST_CASE("Vulkan: matrices in heap and root constant buffers")
+{
+    testMatrixConstants(slag::Backend::Vulkan);
+}
+#endif
+
+#ifdef SLAG_BACKEND_D3D12
+TEST_CASE("D3D12: matrices in heap and root constant buffers")
+{
+    testMatrixConstants(slag::Backend::D3D12);
 }
 #endif
 

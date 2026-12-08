@@ -87,3 +87,33 @@ keeps running for its neighbours' derivatives. SPIR-V 1.6 calls that
 needs Vulkan's `shaderDemoteToHelperInvocation`. Vulkan 1.3 requires the
 feature; Slag enables it on every device (ADR 0012). Found by Crucible's
 alpha-tested materials (its ADR 0052).
+
+## Matrices in heap constant buffers (2026-12-07)
+
+A known Slang bug: on Vulkan, matrices in a `ConstantBuffer` taken from
+the resource heap read wrong. Found by `testMatrixConstants`
+(`tests/shaders/Matrices.slang`), with Slang 2026.18.2 and
+`-fvk-use-dx-layout`:
+
+| Read | D3D12 | Vulkan, RADV | Vulkan, NVIDIA (RTX 2070 SUPER, 621.01) |
+|---|---|---|---|
+| Whole matrix | correct | correct | wrong (shader-slang/slang#14541) |
+| One row (`cb.m[r]`) | correct | wrong | wrong |
+| Root constant buffer (`b1`), either way | correct | correct | correct |
+
+Element (r, c) reads float r + c on RADV and on NVIDIA whole loads (the
+16-byte column stride is lost); NVIDIA row reads come back transposed. The
+SPIR-V loads the matrix through an untyped `Uniform` pointer
+(`OpBufferPointerEXT`, `OpUntypedAccessChainKHR`), decorated `RowMajor` /
+`MatrixStride 16`.
+
+Until Slang fixes it, shaders keep matrices out of heap constant buffers.
+These read correctly on every backend tested:
+
+- the columns as `float4` and `transpose(float4x4(c0, c1, c2, c3))`;
+- a `StructuredBuffer` instead of a `ConstantBuffer`;
+- the root constant buffer.
+
+The test's Vulkan heap checks warn instead of failing, so a fixed Slang
+shows up as the warnings going away. The row-read failure isn't reported to
+Slang yet.
