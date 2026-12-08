@@ -403,11 +403,27 @@ void cmdResolveTexture(CommandBufferCommon* object, TextureCommon* destination, 
 void cmdCopyTexture(CommandBufferCommon* object, const TextureLocation& destination, const TextureLocation& source,
                     uint32_t width, uint32_t height, uint32_t depth)
 {
+    // Whole texels: depth/stencil textures copy each plane (ADR 0048).
     auto* commandBuffer = static_cast<CommandBufferImpl*>(object);
-    D3D12_TEXTURE_COPY_LOCATION dst = subresourceLocation(destination);
-    D3D12_TEXTURE_COPY_LOCATION src = subresourceLocation(source);
+    bool stencil = hasTraits(static_cast<const TextureImpl*>(source.texture)->format, FormatTraits::Stencil);
     D3D12_BOX box = {source.x, source.y, source.z, source.x + width, source.y + height, source.z + depth};
-    commandBuffer->list->CopyTextureRegion(&dst, destination.x, destination.y, destination.z, &src, &box);
+    TextureLocation dstPlane = destination;
+    TextureLocation srcPlane = source;
+    for (TexturePlane plane : {TexturePlane::Depth, TexturePlane::Stencil})
+    {
+        if (stencil)
+        {
+            dstPlane.plane = plane;
+            srcPlane.plane = plane;
+        }
+        D3D12_TEXTURE_COPY_LOCATION dst = subresourceLocation(dstPlane);
+        D3D12_TEXTURE_COPY_LOCATION src = subresourceLocation(srcPlane);
+        commandBuffer->list->CopyTextureRegion(&dst, destination.x, destination.y, destination.z, &src, &box);
+        if (!stencil)
+        {
+            break;
+        }
+    }
 }
 
 void cmdCopyBufferTexture(CommandBufferCommon* object, bool toTexture, const TextureLocation& texture,

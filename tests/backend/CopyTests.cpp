@@ -138,11 +138,16 @@ void roundTrip(TestInstance& test, slag::GraphicsDevice* device, const TextureCa
     slag::TextureBarrier aToSource =
         transition(a.value(), slag::TextureLayout::CopyDest, slag::TextureLayout::CopySource);
     commandBuffer->barrier({}, {}, {&aToSource, 1});
+    // Texture-to-texture copies take whole texels: once per mip and layer.
     for (const Subresource& sub : subresources)
     {
-        commandBuffer->copyTexture({.texture = b.value(), .mip = sub.mip, .layer = sub.layer, .plane = sub.plane},
-                                   {.texture = a.value(), .mip = sub.mip, .layer = sub.layer, .plane = sub.plane},
-                                   sub.footprint.width, sub.footprint.height, sub.footprint.depth);
+        if (sub.plane == TexturePlane::Stencil)
+        {
+            continue; // copied with the depth plane
+        }
+        commandBuffer->copyTexture({.texture = b.value(), .mip = sub.mip, .layer = sub.layer},
+                                   {.texture = a.value(), .mip = sub.mip, .layer = sub.layer}, sub.footprint.width,
+                                   sub.footprint.height, sub.footprint.depth);
     }
     slag::TextureBarrier bToSource =
         transition(b.value(), slag::TextureLayout::CopyDest, slag::TextureLayout::CopySource);

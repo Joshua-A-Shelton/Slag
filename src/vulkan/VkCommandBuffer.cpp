@@ -473,6 +473,7 @@ void cmdResolveTexture(CommandBufferCommon* object, TextureCommon* destination, 
     deviceOf(object).fn.vkCmdResolveImage2(commandBuffer->commandBuffer, &info);
 }
 
+// Whole texels: plane Color names every aspect (ADR 0048).
 void cmdCopyTexture(CommandBufferCommon* object, const TextureLocation& destination, const TextureLocation& source,
                     uint32_t width, uint32_t height, uint32_t depth)
 {

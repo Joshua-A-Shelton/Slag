@@ -393,8 +393,8 @@ MTLBlitOption planeOption(const TextureCommon& texture, TexturePlane plane)
 
 } // namespace
 
-// Texture-to-texture copies take every plane: Metal has no plane option
-// here, so a depth/stencil copy of one plane copies the other as well.
+// Texture-to-texture copies take whole texels, every plane (ADR 0048):
+// Metal has no plane option here.
 void cmdCopyTexture(CommandBufferCommon* object, const TextureLocation& destination, const TextureLocation& source,
                     uint32_t width, uint32_t height, uint32_t depth)
 {

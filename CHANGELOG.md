@@ -31,6 +31,10 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - `limits::maxVertexBufferSlots` is 28 (was 32) and
   `limits::maxVertexAttributes` 31 (was 32), within Metal's limits
   (ADR 0074).
+- `CommandBuffer::copyTexture` takes whole texels: both locations' plane is
+  `Color`, and depth/stencil textures copy both planes; Metal has no
+  one-plane texture copy (ADRs 0048, 0074). Buffer copies still take one
+  plane.
 - 1D textures and 1D arrays have one mip and can't be render targets,
   on every backend; Metal has neither (ADRs 0021, 0074).
 - `WindowKind` values from 0x80 up are reserved for external backends, as

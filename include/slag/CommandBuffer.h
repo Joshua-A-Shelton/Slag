@@ -111,8 +111,9 @@ struct DispatchArguments
     uint32_t groupCountZ = 0;
 };
 
-// One mip and layer of a texture, and a texel offset in it (ADR 0048). Depth
-// and stencil are copied separately: textures with both name a plane.
+// One mip and layer of a texture, and a texel offset in it (ADR 0048). Buffer
+// copies take one plane: textures with depth and stencil name it.
+// Texture-to-texture copies take whole texels, every plane: Color.
 struct TextureLocation
 {
     Texture* texture = nullptr;
@@ -205,7 +206,8 @@ public:
                     uint64_t size);
     // Textures are in the CopySource / CopyDest layouts (Common on copy
     // queues). Sizes are in texels; block-compressed regions cover whole 4x4
-    // blocks. Same or castable formats; no MSAA.
+    // blocks. Same or castable formats; no MSAA. Whole texels: both
+    // locations' plane is Color, and depth/stencil copies take both planes.
     void copyTexture(const TextureLocation& destination, const TextureLocation& source, uint32_t width, uint32_t height,
                      uint32_t depth = 1);
     void copyBufferToTexture(const TextureLocation& destination, const BufferLocation& source, uint32_t width,

@@ -13,7 +13,11 @@
 
 - Buffer↔texture copies use D3D12 alignment on both backends: buffer offset
   multiple of 512, row pitch multiple of 256.
-- Depth/stencil copies take a plane (depth or stencil).
+- Buffer↔texture copies of depth/stencil textures take a plane (depth or
+  stencil). Texture-to-texture copies take whole texels, both planes
+  (`TexturePlane::Color`; changed 2026-12-08 for Metal, ADR 0074): Metal's
+  texture copy has no plane option. D3D12 copies each plane
+  (`CopyTextureRegion` twice); Vulkan names both aspects in one region.
 - A device **footprint query** returns the buffer size and row pitch for one
   mip of a texture (`GetCopyableFootprints`).
 - All three queue types can copy.

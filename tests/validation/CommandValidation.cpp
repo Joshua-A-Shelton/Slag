@@ -125,9 +125,9 @@ TEST_CASE("texture copies")
                      commandBuffer->copyTexture({.texture = bc, .x = 2}, {.texture = bc2, .x = 4}, 4, 4, 1));
     Texture* depth = f.texture(TextureUsage::DepthStencil, 64, PixelFormat::D32Float);
     Texture* depth2 = f.texture(TextureUsage::DepthStencil, 64, PixelFormat::D32Float);
-    CHECK_VALIDATION(f, "the plane doesn't fit the format",
-                     commandBuffer->copyTexture({.texture = depth, .plane = TexturePlane::Stencil},
-                                                {.texture = depth2, .plane = TexturePlane::Depth}, 4, 4, 1));
+    CHECK_VALIDATION(
+        f, "texture-to-texture copies take whole texels",
+        commandBuffer->copyTexture({.texture = depth}, {.texture = depth2, .plane = TexturePlane::Depth}, 4, 4, 1));
     Texture* floats = f.texture(TextureUsage::None, 64, PixelFormat::R32G32B32A32Float);
     CHECK_VALIDATION(f, "are neither the same nor castable",
                      commandBuffer->copyTexture({.texture = a}, {.texture = floats}, 4, 4, 1));
@@ -141,6 +141,9 @@ TEST_CASE("texture copies")
                      commandBuffer->copyTextureToBuffer({buffer, 0, 100}, {.texture = b}, 4, 4));
     CHECK_VALIDATION(f, "is smaller than a row",
                      commandBuffer->copyBufferToTexture({.texture = b}, {buffer, 0, 0}, 4, 4));
+    CHECK_VALIDATION(
+        f, "the plane doesn't fit the format",
+        commandBuffer->copyTextureToBuffer({buffer, 0, 256}, {.texture = depth, .plane = TexturePlane::Stencil}, 4, 4));
     Buffer* small = f.buffer(512);
     CHECK_VALIDATION(f, "the region ends past the buffer",
                      commandBuffer->copyTextureToBuffer({small, 0, 256}, {.texture = b}, 4, 4));

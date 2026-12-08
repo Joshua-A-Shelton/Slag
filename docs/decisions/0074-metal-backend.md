@@ -239,7 +239,9 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     slots hold retained `MTLSamplerState`s (`supportArgumentBuffers`).
   - Copies use the compute encoder's blit commands; buffer copies of a
     depth/stencil texture pick the plane with `MTLBlitOption`. Texture-to-
-    texture copies have no plane option and copy both planes.
+    texture copies have no plane option, so they take whole texels on every
+    backend (decided 2026-12-08, ADR 0048; rejected: a capability, or a
+    buffer round trip on Metal).
   - To check on a Mac: whether the view pool needs residency; buffer copy
     image strides for non-3D textures (0 is passed); typed buffer views'
     row length.

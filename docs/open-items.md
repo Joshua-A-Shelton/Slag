@@ -7,12 +7,6 @@ this list.
 
 ## Needs a decision from the project owner
 
-- **One-plane depth/stencil texture copies on Metal** (ADR 0074, "textures
-  and formats"): `copyTexture` with `TextureLocation::plane` copies one
-  plane on D3D12 and Vulkan, but Metal's texture-to-texture copy has no
-  plane option and copies both. Options: require both planes (copy whole
-  pixels) on every backend, a capability, or a buffer round trip on Metal
-  (emulation, so likely not).
 
 - **Reporting the buffer layout findings upstream** (ADR 0034, "Buffer
   layout tests"). The owner wants to understand each one before anything is

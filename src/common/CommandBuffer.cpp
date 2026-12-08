@@ -292,8 +292,10 @@ uint32_t mipSize(uint32_t size, uint32_t mip)
 }
 
 // A texture region of a copy (ADR 0048).
+// wholeTexels: texture-to-texture copies, which take every plane (Metal has
+// no one-plane texture copy; ADR 0048).
 void validateTextureRegion(InstanceCommon* instance, const TextureLocation& location, uint32_t width, uint32_t height,
-                           uint32_t depth, const char* function)
+                           uint32_t depth, const char* function, bool wholeTexels = false)
 {
     auto* texture = static_cast<const TextureCommon*>(location.texture);
     SLAG_VALIDATE(instance, texture, function, "a texture is null");
@@ -323,6 +325,12 @@ void validateTextureRegion(InstanceCommon* instance, const TextureLocation& loca
                           (width % 4 == 0 || location.x + width == mipWidth) &&
                           (height % 4 == 0 || location.y + height == mipHeight),
                       function, "block-compressed regions cover whole 4x4 blocks");
+    }
+    if (wholeTexels)
+    {
+        SLAG_VALIDATE(instance, location.plane == TexturePlane::Color, function,
+                      "texture-to-texture copies take whole texels: the plane must be Color");
+        return;
     }
     bool depthStencil = hasTraits(texture->format, FormatTraits::Depth);
     bool stencil = hasTraits(texture->format, FormatTraits::Stencil);
@@ -375,8 +383,8 @@ void CommandBuffer::copyTexture(const TextureLocation& destination, const Textur
     SLAG_VALIDATE_OUTSIDE_PASS(self, "CommandBuffer::copyTexture");
 #ifdef SLAG_VALIDATION
     InstanceCommon* instance = self->device->instance;
-    validateTextureRegion(instance, destination, width, height, depth, "CommandBuffer::copyTexture");
-    validateTextureRegion(instance, source, width, height, depth, "CommandBuffer::copyTexture");
+    validateTextureRegion(instance, destination, width, height, depth, "CommandBuffer::copyTexture", true);
+    validateTextureRegion(instance, source, width, height, depth, "CommandBuffer::copyTexture", true);
     auto* dst = static_cast<const TextureCommon*>(destination.texture);
     auto* src = static_cast<const TextureCommon*>(source.texture);
     SLAG_VALIDATE(instance, !dst || !src || dst->format == src->format || formatsCastable(dst->format, src->format),
