@@ -9,6 +9,12 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - `WindowKind` values from 0x80 up are reserved for external backends, as
   `Backend` and `ShaderFormat` values are (ADR 0055).
 
+### Fixed
+
+- `slag_add_shader` passes `-fvk-use-dx-layout` for Vulkan, as ADR 0034
+  requires: Vulkan shaders it built used std140/std430 offsets, unlike
+  D3D12. CLAUDE.md's list of required flags now includes it.
+
 ## 1.1.2 — 2026-12-02
 
 ### Changed

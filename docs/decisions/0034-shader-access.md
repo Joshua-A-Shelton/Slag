@@ -28,6 +28,7 @@ flags to be recorded.
 | SPIR-V (Vulkan) | `-capability spvDescriptorHeapEXT` | Heap access through `VK_EXT_descriptor_heap` |
 | SPIR-V (Vulkan) | `-spirv-unified-descriptor-heap-stride` | Index every descriptor kind with the largest descriptor stride, giving one shared slot index space (ADR 0029) |
 | SPIR-V (Vulkan) | `-fvk-b-shift 0 0` | Keep D3D `b` register numbers as Vulkan bindings in set 0, so the root constant buffer at `register(b1)` is binding 1 (ADR 0044); without it Slang warns but assigns the same binding |
+| SPIR-V (Vulkan) | `-fvk-use-dx-layout` | D3D12's constant and structured buffer layouts (see "Buffer layout"); without it Vulkan uses std140/std430 and offsets differ from D3D12 |
 
 Not yet known whether flags are needed for buffer layout, push constants,
 semantic names in SPIR-V, `SV_VertexID`/`SV_InstanceID` base behavior,
@@ -73,7 +74,10 @@ packing rules, and packed structured buffers (a struct of a `float3` and a
 `float` has a 16-byte stride; a 104-byte struct keeps its 104-byte stride).
 Packed strides need Vulkan's `scalarBlockLayout`, which Vulkan 1.4 makes
 mandatory; Slag enables it on every device (ADR 0012). Found by Crucible's
-shader toolchain (its ADR 0047), which builds with this flag.
+shader toolchain (its ADR 0047), which builds with this flag. Slag's own
+`slag_add_shader` and the required-flags table above lacked it until
+2026-12-07, so Slag's tests and samples compiled Vulkan shaders with
+std140/std430 until then; their data happened to be float4-aligned.
 
 ## Discard (2026-11-02)
 
