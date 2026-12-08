@@ -63,6 +63,8 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   "Toolchain still fails" shaders keep the heaps, being D3D12/Vulkan
   checks). D3D12 and Vulkan output is unchanged apart from a local copy of
   the non-uniform slot in SPIR-V; the Vulkan tests pass as before on RADV.
+  CI on `macos-26` (Apple metal 32023.883, preinstalled) builds all 24
+  test shader metallibs; none has run yet.
   Findings:
   - Metal reserves `main`: Slang renames such an entry point `main_0`. Test
     compute shaders are now `computeMain`, and `slag_add_shader` refuses
