@@ -6,6 +6,8 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- `slag/native/Metal.h`: `slag::metal::native(object)` for every Metal
+  object but the instance, Objective-C++ only (ADRs 0071, 0074).
 - Metal swapchains on a `CAMetalLayer`: Fifo and Immediate, HDR, frame
   latency. Samples run on Metal with `--backend metal` (ADRs 0056, 0057,
   0059, 0074).

@@ -8,9 +8,9 @@ file(GLOB_RECURSE _slag_public_headers CONFIGURE_DEPENDS
 # The generated version header is checked too.
 list(APPEND _slag_public_headers "slag/Version.h")
 
-# The native interop headers pull in platform SDKs and are checked by backend
-# builds. native/D3D12Agility.h needs no SDK, so it stays in.
-list(FILTER _slag_public_headers EXCLUDE REGEX "^slag/native/(D3D12|Vulkan)\\.h$")
+# The native interop headers pull in platform SDKs (Metal.h is Objective-C++)
+# and are checked by backend builds. native/D3D12Agility.h needs no SDK, so it stays in.
+list(FILTER _slag_public_headers EXCLUDE REGEX "^slag/native/(D3D12|Vulkan|Metal)\\.h$")
 
 set(_slag_header_test_sources)
 foreach(_header IN LISTS _slag_public_headers)

@@ -18,6 +18,9 @@
 #ifdef SLAG_BACKEND_VULKAN
 #include <slag/native/Vulkan.h>
 #endif
+#ifdef SLAG_BACKEND_METAL
+#include <slag/native/Metal.h> // this file builds as Objective-C++ then
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -64,7 +67,12 @@ void runScene(slag::Backend backend, const std::function<void(TestInstance&, Nat
     REQUIRE(static_cast<bool>(device->initialize({})));
     std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.spv");
     std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.dxil");
+    std::vector<char> metal = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.slagmetal");
     std::vector<slag::ShaderBinary> binaries;
+    if (!metal.empty())
+    {
+        binaries.push_back({slag::ShaderFormat::Metallib, metal.data(), metal.size()});
+    }
     if (!dxil.empty())
     {
         binaries.push_back({slag::ShaderFormat::Dxil, dxil.data(), dxil.size()});
@@ -234,6 +242,48 @@ TEST_CASE("D3D12: native handles, and native commands mixed with Slag's")
             slag::d3d12::native(scene.commandBuffer)
                 ->CopyBufferRegion(slag::d3d12::native(scene.copied), 0, slag::d3d12::native(scene.upload), 0,
                                    count * 4);
+        });
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: native handles, and native commands mixed with Slag's")
+{
+    runScene(
+        slag::Backend::Metal,
+        [](TestInstance& test, NativeScene& scene) {
+            slag::GraphicsDevice* device = test.firstDevice();
+            slag::metal::NativeDevice native = slag::metal::native(device);
+            REQUIRE(native.device != nil);
+            CHECK(native.resourceHeap != nil);
+            CHECK(native.samplerHeap != nil);
+            CHECK(native.residencySet != nil);
+            CHECK(slag::metal::native(device->commandQueue(slag::CommandQueueType::Compute)) != nil);
+            CHECK(slag::metal::native(scene.commandBuffer).commandBuffer != nil);
+            CHECK(slag::metal::native(scene.commandBuffer).renderEncoder == nil);
+            id<MTLBuffer> placed = slag::metal::native(scene.placed);
+            REQUIRE(placed != nil);
+            CHECK(placed.heap == slag::metal::native(scene.block));
+            CHECK(placed.heapOffset == 65536);
+            CHECK(slag::metal::native(scene.copied) != nil);
+            CHECK(slag::metal::native(scene.texture) != nil);
+            CHECK(slag::metal::native(scene.view) != nil);
+            slag::metal::NativePipeline pipeline = slag::metal::native(scene.fill);
+            CHECK(pipeline.compute != nil);
+            CHECK(pipeline.render == nil);
+            CHECK(slag::metal::native(scene.pool).heap != nil);
+            CHECK(slag::metal::native(scene.semaphore) != nil);
+        },
+        [](NativeScene& scene) {
+            // Slag's compute encoder is ended, so a native one can open.
+            id<MTL4CommandBuffer> commandBuffer = slag::metal::native(scene.commandBuffer).commandBuffer;
+            id<MTL4ComputeCommandEncoder> encoder = [commandBuffer computeCommandEncoder];
+            [encoder copyFromBuffer:slag::metal::native(scene.upload)
+                       sourceOffset:0
+                           toBuffer:slag::metal::native(scene.copied)
+                  destinationOffset:0
+                               size:count * 4];
+            [encoder endEncoding];
         });
 }
 #endif

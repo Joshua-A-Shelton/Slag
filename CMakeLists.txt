@@ -198,6 +198,7 @@ if(SLAG_BACKEND_METAL)
         src/metal/MetalDevice.mm
         src/metal/MetalFormats.mm
         src/metal/MetalInstance.mm
+        src/metal/MetalNative.mm
         src/metal/MetalNotImplemented.mm
         src/metal/MetalPipeline.mm
         src/metal/MetalQueryPool.mm

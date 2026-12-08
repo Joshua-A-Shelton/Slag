@@ -5,33 +5,11 @@
 #include "common/Logging.h"
 #include "metal/MetalBackend.h"
 
-#import <QuartzCore/CAMetalLayer.h>
-
 #include <cmath>
 
 namespace slag::metal {
 
 namespace {
-
-// sRGB views of drawable textures, kept per texture: the layer reuses a
-// small pool of drawables, so nothing is created after warm-up.
-constexpr uint32_t srgbCacheSize = 4;
-
-struct SwapchainImpl : SwapchainCommon
-{
-    CAMetalLayer* layer = nil;
-    id<CAMetalDrawable> drawable = nil; // acquired, not yet presented
-    uint32_t nextImage = 0;
-    id<MTLTexture> cachedTextures[srgbCacheSize] = {};
-    id<MTLTexture> cachedSrgbViews[srgbCacheSize] = {};
-    uint32_t nextCacheEntry = 0;
-    // Frame latency (ADR 0057): presented handlers signal the semaphore once
-    // per present; waitForNextFrame counts what it has taken from it.
-    dispatch_semaphore_t presented = nil;
-    uint64_t presentCount = 0;
-    uint64_t presentedSeen = 0;
-    uint32_t maxFrameLatency = 1;
-};
 
 CAMetalLayer* layerOf(const NativeWindow& window)
 {

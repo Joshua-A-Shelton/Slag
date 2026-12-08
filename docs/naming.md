@@ -217,10 +217,11 @@ New names added while implementing go here once confirmed.
 
 | Where | Names |
 |---|---|
-| Native interop (ADR 0071) | `slag::d3d12::native(object)`, `slag::vk::native(object)`, one overload per object type |
+| Native interop (ADR 0071) | `slag::d3d12::native(object)`, `slag::vk::native(object)`, `slag::metal::native(object)`, one overload per object type |
 | D3D12 structs | `NativeDevice { device, adapter, resourceHeap, samplerHeap, rootSignature }` |
 | Vulkan structs | `NativeDevice { instance, physicalDevice, device }`, `NativeQueue { queue, family }`, `NativeBuffer { buffer, memory, offset }`, `NativeTexture { image, memory, offset }`, `NativeSwapchain { swapchain, surface }` |
 | Vulkan | `slag::vk::getInstanceProcAddr(instance)` |
+| Metal structs (ADR 0074, settled 2026-12-08) | `NativeDevice { device, resourceHeap, samplerHeap, residencySet }`, `NativeCommandBuffer { commandBuffer, renderEncoder }`, `NativePipeline { render, compute, depthStencil }`, `NativeQueryPool { heap, visibilityBuffer, visibilityOffset }`, `NativeSwapchain { layer, drawable }` |
 
 ## Fields and small names (settled after M7)
 

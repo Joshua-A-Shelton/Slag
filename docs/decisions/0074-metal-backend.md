@@ -134,7 +134,7 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   and a backend that registers itself and lists Metal 4 devices with their
   info, unified memory and maximum buffer size. Every other entry point
   fails with `Unsupported` (`src/metal/MetalNotImplemented.mm`), starting
-  with `initializeDevice`. Not yet: `slag/native/Metal.h`, metallib output
+  with `initializeDevice`. Not yet: `slag/native/Metal.h` (added later), metallib output
   from `slag_add_shader`, `slag.slang`, a sample window path. CI builds it
   on `macos-26`; nothing has run on Apple silicon.
 - **2026-12-07, shader path:** `shaders/slag.slang` holds the accessors
@@ -362,6 +362,13 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     with PQ content (Apple documents it for linear float content);
     `layer.residencySet`.
 
+- **2026-12-08, native interop** (`slag/native/Metal.h`, `MetalNative.mm`;
+  names settled 2026-12-08, docs/naming.md): `slag::metal::native` for
+  every object but the instance (ADR 0071 has the mapping). Struct members
+  are `__unsafe_unretained`, so they're trivial with and without ARC and
+  the header works in either. `NativeTests.cpp` builds as Objective-C++
+  when the Metal backend is on.
+
 ## Testing
 
 Hosted macOS runners have no Metal 4 (ADR 0073, "Hosted runners"): CI
@@ -372,8 +379,7 @@ samples run by hand on Apple silicon, as Vulkan's do on real GPUs
 Backend tests are registered for Metal wherever the backend implements
 what they use, so a run on a Mac checks the notes marked "To check on a
 Mac" above; "multi-layer passes clear 3D slices and array layers" covers
-layered rendering. Not registered yet, until the backend has them: native
-interop, buffer layouts (see the shader path), indirect draws with a GPU count (`multiDrawIndirect` is
+layered rendering. Not registered yet, until the backend has them: buffer layouts (see the shader path), indirect draws with a GPU count (`multiDrawIndirect` is
 false), the pipeline cache blob, defragmentation, and matrices in heap
 and root constant buffers (a layout question too). Swapchains have no
 backend test on any backend; the samples, run with `--backend metal`,

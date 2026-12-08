@@ -22,6 +22,10 @@ add_executable(slag_backend_tests
     TextureTests.cpp
     UtilTests.cpp)
 target_link_libraries(slag_backend_tests PRIVATE slag::slag doctest::doctest)
+if(SLAG_BACKEND_METAL)
+    # slag/native/Metal.h is Objective-C++.
+    set_source_files_properties(NativeTests.cpp PROPERTIES LANGUAGE OBJCXX COMPILE_OPTIONS "-fobjc-arc")
+endif()
 if(SLAG_BUILD_RENDERGRAPH)
     find_package(Threads REQUIRED)
     target_sources(slag_backend_tests PRIVATE RenderGraphTests.cpp)
