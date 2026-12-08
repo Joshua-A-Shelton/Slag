@@ -7,7 +7,18 @@ this list.
 
 ## Needs a decision from the project owner
 
-None right now.
+- **Reporting the buffer layout findings upstream** (ADR 0034, "Buffer
+  layout tests"). The owner wants to understand each one before anything is
+  sent. Not reported yet:
+  - NVIDIA Vulkan: struct and array members of structured buffer elements
+    at offset 0 (to NVIDIA);
+  - invalid SPIR-V for aggregate copies out of heap constant buffers (to
+    Slang);
+  - overlapping offsets for a `row_major` matrix followed by a scalar (to
+    Slang);
+  - the DXC crash on `Load<T>`/`Store<T>` (to DXC);
+  - row reads of heap constant buffer matrices, which aren't covered by
+    shader-slang/slang#14541 (to Slang).
 
 ## Still to test (no public documentation found)
 
