@@ -42,8 +42,16 @@ root constant buffer at `register(b1)`, and get 128 bytes of push constants
   - Metal accepts device pointers only to structs: `StructuredBuffer<T.Handle>`
     becomes `texture2d device*` or `uint device* device*`, which Metal rejects
     as a kernel argument or a struct field. Wrapping each handle in a
-    one-field struct (`TextureEntry`) works. A Slang limitation, worth
-    reporting upstream.
+    one-field struct (`TextureEntry`) works. A known Slang bug: issue
+    shader-slang/slang#11970 ("Variant 3"; reproduced, open as of
+    2026-12-07); the planned fix wraps the elements in the compiler, after
+    which the accessors can drop the entry structs.
+  - Related Slang work, none in a release yet (latest 2026.23.1):
+    shader-slang/slang#10842 (Metal `DescriptorHandle` support), blocked on
+    shader-slang/slang#13900 (top-level handles bound as resources rather
+    than data); shader-slang/slang#13755 (open pull request: rebuild texture
+    and sampler handles from their bits, which would allow one untyped heap
+    of 8-byte entries indexed from bits).
   - `register(tN)` / `register(bN)` pin Metal `[[buffer(N)]]` indices (one
     index space): the tables must not collide with the push constants and
     `b1`. Unused tables vanish from HLSL and SPIR-V output.
