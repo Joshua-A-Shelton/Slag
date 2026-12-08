@@ -35,6 +35,12 @@ add_executable(slag_unit_tests
     VectorTests.cpp
     VersionTests.cpp)
 target_link_libraries(slag_unit_tests PRIVATE slag::slag doctest::doctest)
+# A static library links only the objects something uses, so a stub left in
+# MetalNotImplemented.mm next to the real function can hide it. Loading every
+# object makes that a duplicate-symbol error.
+if(SLAG_BACKEND_METAL)
+    target_link_options(slag_unit_tests PRIVATE "LINKER:-force_load,$<TARGET_FILE:slag>")
+endif()
 # Unit tests may test internal code directly.
 target_include_directories(slag_unit_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 if(SLAG_BUILD_RENDERGRAPH)

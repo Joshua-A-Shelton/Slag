@@ -50,25 +50,6 @@ Result<TimestampCalibration> calibrateTimestamps(const CommandQueueCommon* queue
     return Status::Unsupported;
 }
 
-Result<MemoryBlockCommon*> createMemoryBlock(GraphicsDeviceCommon* device, const MemoryBlockDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void destroyMemoryBlock(GraphicsDeviceCommon* device, MemoryBlockCommon* memoryBlock) {}
-
-Result<BufferCommon*> createBuffer(GraphicsDeviceCommon* device, const BufferDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void destroyBuffer(GraphicsDeviceCommon* device, BufferCommon* buffer) {}
-
-PlacementInfo bufferPlacementInfo(const GraphicsDeviceCommon* device, const BufferDesc& desc)
-{
-    return {};
-}
-
 Result<TextureCommon*> createTexture(GraphicsDeviceCommon* device, const TextureCreateInfo& info)
 {
     return Status::Unsupported;
