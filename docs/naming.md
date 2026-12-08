@@ -137,7 +137,7 @@ object has `userData()` / `setUserData()` (ADR 0063).
 | Where | Names |
 |---|---|
 | `InstanceDesc` | `backend`, `validationFlags`, `validationFailureAction`, `messageCallback`, `messageUserData`, `allocatorCallbacks`, `devicePreference`, `allowSoftwareDevices`, `crashDiagnostics`, `applicationName`, `applicationVersion`, `engineName`, `engineVersion`, `backendOptions`, `debugName`, `userData` |
-| Backend options | union `BackendOptions` with members `d3d12` (`D3D12Options`) and `vulkan` (`VulkanOptions`) |
+| Backend options | union `BackendOptions` with members `d3d12` (`D3D12Options`), `vulkan` (`VulkanOptions`) and `metal` (`MetalOptions`, ADR 0074) |
 | `ValidationFlags` | adds `None` |
 | `GraphicsDeviceInfo` | `name`, `driverVersion`, `vendorId`, `deviceId`, `deviceType`, `dedicatedMemoryBytes`, `sharedMemoryBytes`, `luid` |
 | `GraphicsDeviceInitDesc` | `resourceHeapSize`, `samplerHeapSize`, `pipelineCacheData`, `graphicsQueueCount`, `computeQueueCount`, `copyQueueCount` |
@@ -268,7 +268,7 @@ Flag enums use a singular name with `SLAG_FLAGS`.
 
 | Enum | Values |
 |---|---|
-| `Backend` | `D3D12`, `Vulkan` (0x80+ reserved for external backends) |
+| `Backend` | `D3D12`, `Vulkan`, `Metal` (0x80+ reserved for external backends; `Metal` is ADR 0074) |
 | `ValidationFlags` (flags) | `Api`, `GpuAssisted`, `Synchronization` |
 | `ValidationFailureAction` | `Break`, `Continue`, `Abort` (ADR 0067) |
 | `MessageSeverity` | `Error`, `Warning`, `Info` |
@@ -284,7 +284,7 @@ Flag enums use a singular name with `SLAG_FLAGS`.
 | `PixelFormat` | ADR 0022 and 0038 |
 | `IndexFormat` | `Uint16`, `Uint32` |
 | `QueryType` | `Timestamp`, `Occlusion` |
-| `ShaderFormat` | `Dxil`, `Spirv` (0x80+ reserved for external backends) |
+| `ShaderFormat` | `Dxil`, `Spirv`, `Metallib` (0x80+ reserved for external backends; `Metallib` is ADR 0074) |
 | `VertexStepRate` | `PerVertex`, `PerInstance` |
 | `PrimitiveTopology` | `PointList`, `LineList`, `LineStrip`, `TriangleList`, `TriangleStrip` |
 | `FillMode` | `Solid`, `Wireframe` |
@@ -305,7 +305,7 @@ Flag enums use a singular name with `SLAG_FLAGS`.
 | `TextureLayout` | values from ADR 0049 |
 | `PresentMode` | `Fifo`, `Mailbox`, `Immediate` |
 | `ColorSpace` | `SrgbNonlinear`, `Hdr10`, `ScRgbLinear` |
-| `WindowKind` | `Win32`, `Xlib`, `Xcb`, `Wayland` |
+| `WindowKind` | `Win32`, `Xlib`, `Xcb`, `Wayland`, `MetalLayer` (ADR 0074) |
 
 Sample count is a plain `uint32_t` (1, 2, 4, 8), not an enum.
 
@@ -365,7 +365,8 @@ See CLAUDE.md §4.2 for the full layout. Public headers are flat under
 `util/` are opt-in. Small value types used by several headers (`CompareOp`,
 `Viewport`, `Rect`, `ClearValue`) live in `slag/Types.h`. File names are
 PascalCase, folders lowercase. Backend
-sources: `src/d3d12/D3D12*.cpp`, `src/vulkan/Vk*.cpp`; shared code in
+sources: `src/d3d12/D3D12*.cpp`, `src/vulkan/Vk*.cpp`, `src/metal/Metal*.mm`
+(namespace `slag::metal`, CMake option `SLAG_BACKEND_METAL`, ADR 0074); shared code in
 `src/common/`. CMake target `slag`,
 alias `slag::slag`.
 

@@ -17,6 +17,7 @@ enum class ShaderFormat : uint8_t
 {
     Dxil,
     Spirv,
+    Metallib, // ADR 0074
 };
 
 struct ShaderBinary

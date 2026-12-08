@@ -22,6 +22,7 @@ enum class WindowKind : uint8_t
     Xlib,
     Xcb,
     Wayland,
+    MetalLayer, // ADR 0074
 };
 
 // The window to present to (ADR 0055). It must outlive the swapchain; Slag
@@ -29,9 +30,12 @@ enum class WindowKind : uint8_t
 struct NativeWindow
 {
     WindowKind kind = WindowKind::Win32;
-    void* display =
-        nullptr;         // Win32: HINSTANCE (optional), Xlib: Display*, Xcb: xcb_connection_t*, Wayland: wl_display*
-    uint64_t window = 0; // Win32: HWND, Xlib: Window, Xcb: xcb_window_t, Wayland: wl_surface*
+    // Win32: HINSTANCE (optional), Xlib: Display*, Xcb: xcb_connection_t*,
+    // Wayland: wl_display*, MetalLayer: unused.
+    void* display = nullptr;
+    // Win32: HWND, Xlib: Window, Xcb: xcb_window_t, Wayland: wl_surface*,
+    // MetalLayer: the CAMetalLayer* to present to.
+    uint64_t window = 0;
 };
 
 // Fifo is always supported; Mailbox and Immediate (tearing) are queried

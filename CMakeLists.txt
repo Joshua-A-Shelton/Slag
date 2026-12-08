@@ -14,9 +14,18 @@ if(WIN32)
 else()
     set(_slag_d3d12_default OFF)
 endif()
+# Apple platforms build Metal only: no MoltenVK target (ADR 0074).
+if(APPLE)
+    set(_slag_vulkan_default OFF)
+    set(_slag_metal_default ON)
+else()
+    set(_slag_vulkan_default ON)
+    set(_slag_metal_default OFF)
+endif()
 
 option(SLAG_BACKEND_D3D12 "Build the D3D12 backend" ${_slag_d3d12_default})
-option(SLAG_BACKEND_VULKAN "Build the Vulkan backend" ON)
+option(SLAG_BACKEND_VULKAN "Build the Vulkan backend" ${_slag_vulkan_default})
+option(SLAG_BACKEND_METAL "Build the Metal 4 backend (ADR 0074)" ${_slag_metal_default})
 option(SLAG_VALIDATION "Compile Slag validation in" OFF)
 option(SLAG_DISABLE_LABELS "Strip debug labels" OFF)
 option(SLAG_BUILD_TESTS "Build Slag tests" ${PROJECT_IS_TOP_LEVEL})
@@ -29,7 +38,14 @@ if(SLAG_BACKEND_D3D12 AND NOT WIN32)
     message(FATAL_ERROR "SLAG_BACKEND_D3D12 requires Windows")
 endif()
 
-if(NOT SLAG_BACKEND_D3D12 AND NOT SLAG_BACKEND_VULKAN AND NOT SLAG_EXTERNAL_BACKEND_DIRS)
+if(SLAG_BACKEND_METAL AND NOT APPLE)
+    message(FATAL_ERROR "SLAG_BACKEND_METAL requires macOS")
+endif()
+if(SLAG_BACKEND_METAL)
+    enable_language(OBJCXX)
+endif()
+
+if(NOT SLAG_BACKEND_D3D12 AND NOT SLAG_BACKEND_VULKAN AND NOT SLAG_BACKEND_METAL AND NOT SLAG_EXTERNAL_BACKEND_DIRS)
     message(FATAL_ERROR "Enable at least one backend")
 endif()
 
@@ -90,6 +106,7 @@ target_sources(slag PRIVATE ${SLAG_COMMON_SOURCES})
 target_compile_definitions(slag PUBLIC
     $<$<BOOL:${SLAG_BACKEND_D3D12}>:SLAG_BACKEND_D3D12>
     $<$<BOOL:${SLAG_BACKEND_VULKAN}>:SLAG_BACKEND_VULKAN>
+    $<$<BOOL:${SLAG_BACKEND_METAL}>:SLAG_BACKEND_METAL>
     $<$<BOOL:${SLAG_VALIDATION}>:SLAG_VALIDATION>
     $<$<BOOL:${SLAG_DISABLE_LABELS}>:SLAG_DISABLE_LABELS>)
 
@@ -170,6 +187,21 @@ if(SLAG_BACKEND_VULKAN)
     endif()
     list(APPEND SLAG_BACKEND_NAMES vulkan)
     list(APPEND _slag_builtin_namespaces vk)
+endif()
+
+if(SLAG_BACKEND_METAL)
+    target_sources(slag PRIVATE
+        src/metal/MetalBackend.mm
+        src/metal/MetalInstance.mm
+        src/metal/MetalNotImplemented.mm)
+    # ARC manages the Objective-C objects; Slag's own allocations still go
+    # through AllocatorCallbacks (ADR 0066).
+    set_source_files_properties(
+        src/metal/MetalBackend.mm src/metal/MetalInstance.mm src/metal/MetalNotImplemented.mm
+        PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(slag PRIVATE "-framework Metal" "-framework QuartzCore" "-framework Foundation")
+    list(APPEND SLAG_BACKEND_NAMES metal)
+    list(APPEND _slag_builtin_namespaces metal)
 endif()
 
 foreach(_slag_external_dir IN LISTS SLAG_EXTERNAL_BACKEND_DIRS)

@@ -6,6 +6,10 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- Metal 4 backend scaffold for 2.0, on the `metal` branch (ADR 0074):
+  `Backend::Metal`, `ShaderFormat::Metallib`, `WindowKind::MetalLayer`,
+  `MetalOptions`, and `SLAG_BACKEND_METAL`. It lists devices; nothing else
+  works yet.
 - `WindowKind` values from 0x80 up are reserved for external backends, as
   `Backend` and `ShaderFormat` values are (ADR 0055).
 

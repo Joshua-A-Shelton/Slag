@@ -10,7 +10,8 @@
 | Windows | Windows 10 and 11; D3D12 and Vulkan. Minimum Windows 10 version: whatever the pinned Agility SDK release supports. |
 | Linux | Vulkan, on drivers meeting the baseline (Mesa 26.2+ RADV/ANV, NVIDIA 610+). Xlib, XCB, Wayland windows (ADR 0055). |
 | Compilers | MSVC (current Visual Studio), Clang 17+, GCC 13+. |
-| Out of scope | macOS, Android, iOS. Consoles are out of tree. |
+| macOS (from 2.0) | macOS 26+ on Apple silicon; Metal 4 (ADR 0074). |
+| Out of scope | Intel Macs, Android, iOS. Consoles are out of tree. |
 
 ## CPU architectures
 

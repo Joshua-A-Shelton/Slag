@@ -1,8 +1,7 @@
 # 0073 — Metal backend (exploration)
 
-**Status:** Exploratory (2026-12-03). No decision: macOS stays out of scope
-(CLAUDE.md §3, ADR 0070). Recorded so the findings are at hand if Metal is
-revisited.
+**Status:** Exploratory (2026-12-03). The findings below are the basis of
+ADR 0074 (2026-12-07), which brings a Metal 4 backend into scope for 2.0.
 
 ## Shader contract
 

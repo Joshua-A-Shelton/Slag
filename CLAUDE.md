@@ -1,7 +1,8 @@
 # CLAUDE.md — Slag
 
 Slag is a thin, low-level C++ abstraction over modern explicit graphics APIs.
-Primary backends: **Direct3D 12** and **Vulkan**. The architecture must leave
+Primary backends: **Direct3D 12** and **Vulkan**; a **Metal 4** backend is in
+development on the `metal` branch for Slag 2.0 (ADR 0074). The architecture must leave
 room for NDA-gated console backends (PlayStation, Nintendo Switch 2), which are
 **not** a priority and must never be referenced by name in public code beyond
 the backend enum and build options.
@@ -53,6 +54,7 @@ writing code.
 | D3D12 | Agility SDK 1.619.6 (retail; preview SDKs need Developer Mode, so never ship them) (app exports `D3D12SDKVersion`/`D3D12SDKPath` via a Slag macro), Shader Model 6.8 (ADR 0047) | **Enhanced Barriers** (required, no legacy resource-state fallback), `ResourceDescriptorHeap`/`SamplerDescriptorHeap` (SM 6.6 dynamic resources), DXGI 1.6 |
 | Vulkan | **1.4** | **`VK_EXT_descriptor_heap`** (required), plus the 1.3/1.4 core features: dynamic rendering, synchronization2, timeline semaphores, buffer device address. Known driver support (2026-10): NVIDIA 610+; AMD Windows 25.30.17.02+ (RX 7000/9000 class only); Mesa 26.2+ RADV and ANV; lavapipe unconfirmed. Older AMD GPUs on Windows use the D3D12 backend; revisit with the 1.3 fallback evaluation |
 | Vulkan fallback (maybe) | 1.3 | Only if it fits the existing API unchanged — see below |
+| Metal (2.0, `metal` branch) | Metal 4, macOS 26, Apple silicon (GPU family Apple7+) | Slot accessors from `slag.slang` in shaders (ADRs 0073, 0074) |
 | Console (future) | TBD | Private repos only |
 
 **Vulkan 1.3 fallback policy.** The common interface is designed against
@@ -64,11 +66,13 @@ common interface for its sake. If the fallback can't meet that bar, it
 doesn't ship. Never weaken or complicate the API design to accommodate 1.3.
 
 - Target OSes (ADR 0070): Windows 10/11 (D3D12, Vulkan; minimum Windows 10
-  version set by the pinned Agility SDK), Linux (Vulkan). macOS, Android, iOS
-  are out of scope (no MoltenVK target).
+  version set by the pinned Agility SDK), Linux (Vulkan); from 2.0, macOS 26+
+  on Apple silicon (Metal, ADR 0074). Intel Macs, Android, iOS are out of
+  scope (no MoltenVK target).
 - Compilers: MSVC (current Visual Studio), Clang 17+, GCC 13+.
 - CPU architectures: x64 supported and tested. ARM64 must compile but isn't
-  supported in v1, so no x86-only code without a portable fallback. No
+  supported in v1 (from 2.0 it is, on macOS), so no x86-only code without a
+  portable fallback. No
   32-bit, no big-endian.
 - Versioning: semantic versioning (pre-1.0 minors may break the API). The
   CMake project version generates `slag/Version.h` (`SLAG_VERSION_MAJOR`,
@@ -126,6 +130,7 @@ include/slag/
   Version.h                    generated from the CMake project version (ADR 0070)
   native/D3D12.h               opt-in interop; includes d3d12.h
   native/Vulkan.h              opt-in interop; includes vulkan.h
+  native/Metal.h               opt-in interop, Objective-C++ only; includes Metal/Metal.h
   native/D3D12Agility.h        SLAG_D3D12_AGILITY_SDK_EXPORTS (no Windows headers)
   util/DescriptorAllocator.h   slot allocator utility (ADR 0032)
   util/DeferredDestroyer.h     delayed destruction utility (ADR 0069)
@@ -135,6 +140,7 @@ src/
   common/validation/           validation bookkeeping: stale-pointer quarantine, descriptor-slot tracking
   d3d12/                       D3D12*.cpp
   vulkan/                      Vk*.cpp
+  metal/                       Metal*.mm (Objective-C++, ADR 0074)
   util/                        the slag/util/ utilities, built on public functions
   rendergraph/                 the slag::rendergraph module, built on public functions
 tests/
@@ -150,8 +156,9 @@ External (console) backends live outside the repository, in the directories
 listed in `SLAG_EXTERNAL_BACKEND_DIRS`.
 
 - Public headers must **never** include `d3d12.h`, `vulkan.h`, `windows.h`, or
-  any console SDK header. Native interop lives in opt-in headers
-  (`slag/native/D3D12.h`, `slag/native/Vulkan.h`).
+  any console SDK header, nor Apple framework headers. Native interop lives
+  in opt-in headers (`slag/native/D3D12.h`, `slag/native/Vulkan.h`,
+  `slag/native/Metal.h`).
 - Backend code may only depend on the public headers, `src/common/`, and
   its own native API.
 
@@ -216,9 +223,9 @@ Accepted decisions live in `docs/decisions/`.
   or use automatic placement. Automatic placement uses Slag's own
   backend-agnostic sub-allocator (ADR 0061), designed to support
   defragmentation (ADR 0062, milestone M6).
-- **Shaders are pre-compiled bytecode.** Slag accepts DXIL and SPIR-V blobs
-  (plus future console formats). The supported toolchain is **Slang**,
-  compiling one source to DXIL and SPIR-V with output flags that make both
+- **Shaders are pre-compiled bytecode.** Slag accepts DXIL and SPIR-V blobs,
+  metallibs from 2.0 (ADR 0074), plus future console formats. The supported
+  toolchain is **Slang**, compiling one source to DXIL and SPIR-V with output flags that make both
   targets behave the same (ADR 0034). Vulkan SPIR-V requires
   `-capability spvDescriptorHeapEXT`,
   `-spirv-unified-descriptor-heap-stride`, `-fvk-b-shift 0 0`, and
@@ -366,11 +373,12 @@ ctest --preset debug
 
 Presets: `debug` (validation on) and `release`, Ninja, output in
 `build/<preset>/`. CMake options: `SLAG_BACKEND_D3D12` (default on for
-Windows), `SLAG_BACKEND_VULKAN`, `SLAG_VALIDATION`, `SLAG_DISABLE_LABELS`,
+Windows), `SLAG_BACKEND_VULKAN` (default off on Apple platforms),
+`SLAG_BACKEND_METAL` (default on for Apple platforms; ADR 0074), `SLAG_VALIDATION`, `SLAG_DISABLE_LABELS`,
 `SLAG_BUILD_TESTS`, `SLAG_BUILD_SAMPLES`, `SLAG_BUILD_RENDERGRAPH` (the optional
 `slag::rendergraph` target, ADR 0072), `SLAG_EXTERNAL_BACKEND_DIRS`.
 The `header_check` test compiles every public header on its own, except
-`native/D3D12.h` and `native/Vulkan.h`.
+`native/D3D12.h`, `native/Vulkan.h` and `native/Metal.h`.
 
 ## 12. Testing
 

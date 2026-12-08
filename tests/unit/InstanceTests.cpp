@@ -39,6 +39,11 @@ TEST_CASE("isBackendAvailable matches the compiled backends")
 #else
     CHECK_FALSE(slag::isBackendAvailable(slag::Backend::D3D12));
 #endif
+#ifdef SLAG_BACKEND_METAL
+    CHECK(slag::isBackendAvailable(slag::Backend::Metal));
+#else
+    CHECK_FALSE(slag::isBackendAvailable(slag::Backend::Metal));
+#endif
 }
 
 #ifndef SLAG_BACKEND_D3D12

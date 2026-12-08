@@ -18,6 +18,7 @@ enum class Backend : uint8_t
 {
     D3D12 = 0,
     Vulkan = 1,
+    Metal = 2, // Metal 4 on macOS (ADR 0074)
 };
 
 // Backend validation layers (ADR 0010). Slag's own checks are controlled by
@@ -85,10 +86,14 @@ struct D3D12Options
 struct VulkanOptions
 {};
 
+struct MetalOptions
+{};
+
 union BackendOptions
 {
     D3D12Options d3d12 = {};
     VulkanOptions vulkan;
+    MetalOptions metal;
 #ifdef SLAG_EXTERNAL_BACKEND_OPTIONS
 #include SLAG_EXTERNAL_BACKEND_OPTIONS
 #endif
@@ -96,8 +101,10 @@ union BackendOptions
 
 struct InstanceDesc
 {
-#ifdef _WIN32
+#if defined(_WIN32)
     Backend backend = Backend::D3D12;
+#elif defined(__APPLE__)
+    Backend backend = Backend::Metal;
 #else
     Backend backend = Backend::Vulkan;
 #endif

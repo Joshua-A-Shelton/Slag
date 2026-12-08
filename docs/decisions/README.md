@@ -82,3 +82,4 @@ says a name is final. Names are chosen in a separate, explicit step.
 | [0071](0071-native-interop.md) | Native interop accessors | Accepted |
 | [0072](0072-render-graph-module.md) | Render graph module | Accepted |
 | [0073](0073-metal-backend-exploration.md) | Metal backend (exploration) | Exploratory |
+| [0074](0074-metal-backend.md) | Metal 4 backend | Accepted (2.0, `metal` branch) |

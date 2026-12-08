@@ -115,6 +115,8 @@ VkResult createSurface(const InstanceImpl& instance, const NativeWindow& window,
         info.surface = reinterpret_cast<void*>(static_cast<uintptr_t>(window.window));
         return fn.vkCreateWaylandSurfaceKHR(instance.instance, &info, nullptr, &surface);
     }
+    case WindowKind::MetalLayer:
+        break; // no MoltenVK target (ADR 0074)
     }
     return VK_ERROR_EXTENSION_NOT_PRESENT;
 }
