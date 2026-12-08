@@ -1,35 +1,12 @@
 // Entry points the Metal backend doesn't implement yet (ADR 0074): each
 // fails with Unsupported, or does nothing when it can't fail. They move into
-// their own Metal*.mm files as the backend grows; initializeDevice failing
-// keeps every later call from being reached.
+// their own Metal*.mm files as the backend grows.
 
 #include "metal/MetalBackend.h"
 
 #pragma clang diagnostic ignored "-Wunused-parameter"
 
 namespace slag::metal {
-
-Result<void> initializeDevice(GraphicsDeviceCommon* device, const GraphicsDeviceInitDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void shutdownDevice(GraphicsDeviceCommon* device) {}
-
-MemoryBudget memoryBudget(const GraphicsDeviceCommon* device)
-{
-    return {};
-}
-
-Result<void> deviceWaitIdle(GraphicsDeviceCommon* device)
-{
-    return Status::Unsupported;
-}
-
-Result<void> queueWaitIdle(CommandQueueCommon* queue)
-{
-    return Status::Unsupported;
-}
 
 void swapBufferNative(BufferCommon* a, BufferCommon* b) {}
 

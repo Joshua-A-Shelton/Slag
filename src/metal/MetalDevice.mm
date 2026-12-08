@@ -1,0 +1,181 @@
+// Device initialization (ADR 0074): queues, the descriptor heaps and the
+// residency set.
+
+#include "common/Logging.h"
+#include "metal/MetalBackend.h"
+
+namespace slag::metal {
+
+namespace {
+
+// One heap entry: a texture's or sampler's gpuResourceID, or a buffer's GPU
+// address (ADR 0073).
+constexpr uint64_t heapEntrySize = 8;
+
+const char* const queueNames[3] = {"graphics", "compute", "copy"};
+
+// The CPU only writes heap entries, so write-combined memory suits them.
+id<MTLBuffer> newSharedBuffer(id<MTLDevice> device, uint64_t size, NSString* label)
+{
+    id<MTLBuffer> buffer =
+        [device newBufferWithLength:size options:MTLResourceStorageModeShared | MTLResourceCPUCacheModeWriteCombined];
+    buffer.label = label;
+    return buffer;
+}
+
+void destroyQueues(GraphicsDeviceImpl& device)
+{
+    for (Vector<CommandQueue*>& queues : device.queues)
+    {
+        for (CommandQueue* queue : queues)
+        {
+            device.instance->allocator.destroy(static_cast<CommandQueueImpl*>(queue));
+        }
+        queues.clear();
+    }
+}
+
+} // namespace
+
+Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDeviceInitDesc& desc)
+{
+    auto& device = *static_cast<GraphicsDeviceImpl*>(common);
+    InstanceCommon& instance = *device.instance;
+    @autoreleasepool
+    {
+        if (!desc.pipelineCacheData.empty())
+        {
+            logMessage(messageSink(&instance), MessageSeverity::Info, MessageSource::Slag,
+                       "slag: GraphicsDevice::initialize: Metal doesn't use pipeline cache data yet; ignored");
+        }
+
+        NSError* error = nil;
+        MTLResidencySetDescriptor* residencyDesc = [MTLResidencySetDescriptor new];
+        residencyDesc.label = @"slag residency set";
+        device.residencySet = [device.device newResidencySetWithDescriptor:residencyDesc error:&error];
+        if (!device.residencySet)
+        {
+            logMessage(messageSink(&instance), MessageSeverity::Error, MessageSource::Slag,
+                       "slag: GraphicsDevice::initialize: residency set creation failed: %s",
+                       error.localizedDescription.UTF8String);
+            shutdownDevice(&device);
+            return Status::OutOfDeviceMemory;
+        }
+
+        // Descriptor heaps (ADR 0029): user slots only; Metal reserves nothing.
+        device.resourceHeap =
+            newSharedBuffer(device.device, uint64_t(desc.resourceHeapSize) * heapEntrySize, @"slag resource heap");
+        device.samplerHeap =
+            newSharedBuffer(device.device, uint64_t(desc.samplerHeapSize) * heapEntrySize, @"slag sampler heap");
+        device.heapAddresses = newSharedBuffer(device.device, 2 * sizeof(uint64_t), @"slag heap addresses");
+        if (!device.resourceHeap || !device.samplerHeap || !device.heapAddresses)
+        {
+            shutdownDevice(&device);
+            return Status::OutOfDeviceMemory;
+        }
+        // SlagMetalHeaps in slag.slang: { resources, samplers }.
+        auto* addresses = static_cast<uint64_t*>(device.heapAddresses.contents);
+        addresses[0] = device.resourceHeap.gpuAddress;
+        addresses[1] = device.samplerHeap.gpuAddress;
+        [device.residencySet addAllocation:device.resourceHeap];
+        [device.residencySet addAllocation:device.samplerHeap];
+        [device.residencySet addAllocation:device.heapAddresses];
+        [device.residencySet commit];
+        [device.residencySet requestResidency];
+
+        // Queues (ADRs 0009, 0054). Every Metal queue runs any kind of work, so
+        // each Slag queue gets its own; nothing is shared or locked.
+        const uint32_t requested[3] = {desc.graphicsQueueCount, desc.computeQueueCount, desc.copyQueueCount};
+        for (size_t type = 0; type < 3; ++type)
+        {
+            for (uint32_t i = 0; i < requested[type]; ++i)
+            {
+                auto* queue = instance.allocator.create<CommandQueueImpl>();
+                if (!queue || !device.queues[type].pushBack(queue))
+                {
+                    instance.allocator.destroy(queue);
+                    shutdownDevice(&device);
+                    return Status::OutOfHostMemory;
+                }
+                queue->device = &device;
+                queue->functions = device.functions;
+                queue->type = static_cast<CommandQueueType>(type);
+                MTL4CommandQueueDescriptor* queueDesc = [MTL4CommandQueueDescriptor new];
+                queueDesc.label = [NSString stringWithFormat:@"slag %s queue %u", queueNames[type], i];
+                queue->queue = [device.device newMTL4CommandQueueWithDescriptor:queueDesc error:&error];
+                queue->idleEvent = [device.device newSharedEvent];
+                if (!queue->queue || !queue->idleEvent)
+                {
+                    logMessage(messageSink(&instance), MessageSeverity::Error, MessageSource::Slag,
+                               "slag: GraphicsDevice::initialize: creating the %s queue failed: %s", queueNames[type],
+                               error ? error.localizedDescription.UTF8String : "no event");
+                    shutdownDevice(&device);
+                    return Status::OutOfDeviceMemory;
+                }
+                [queue->queue addResidencySet:device.residencySet];
+            }
+        }
+    }
+    return {};
+}
+
+void shutdownDevice(GraphicsDeviceCommon* common)
+{
+    auto& device = *static_cast<GraphicsDeviceImpl*>(common);
+    // Like the other backends, wait for the queues before releasing anything
+    // they may still use.
+    (void)deviceWaitIdle(&device);
+    destroyQueues(device);
+    device.heapAddresses = nil;
+    device.samplerHeap = nil;
+    device.resourceHeap = nil;
+    device.residencySet = nil;
+}
+
+MemoryBudget memoryBudget(const GraphicsDeviceCommon* common)
+{
+    // Unified memory: everything is shared; the working set Metal recommends
+    // is the budget.
+    auto& device = *static_cast<const GraphicsDeviceImpl*>(common);
+    MemoryBudget result;
+    result.shared.budgetBytes = device.device.recommendedMaxWorkingSetSize;
+    result.shared.usageBytes = device.device.currentAllocatedSize;
+    return result;
+}
+
+Result<void> deviceWaitIdle(GraphicsDeviceCommon* common)
+{
+    auto& device = *static_cast<GraphicsDeviceImpl*>(common);
+    for (Vector<CommandQueue*>& queues : device.queues)
+    {
+        for (CommandQueue* queue : queues)
+        {
+            Result<void> result = queueWaitIdle(static_cast<CommandQueueImpl*>(queue));
+            if (!result)
+            {
+                return result;
+            }
+        }
+    }
+    return {};
+}
+
+// The event is signalled after everything submitted so far.
+Result<void> queueWaitIdle(CommandQueueCommon* common)
+{
+    auto* queue = static_cast<CommandQueueImpl*>(common);
+    if (!queue->queue)
+    {
+        return {}; // a queue whose creation failed during initialize
+    }
+    uint64_t value = ++queue->idleValue;
+    [queue->queue signalEvent:queue->idleEvent value:value];
+    // Without a timeout this only fails if the event never signals.
+    if (![queue->idleEvent waitUntilSignaledValue:value timeoutMS:UINT64_MAX])
+    {
+        return Status::DeviceLost;
+    }
+    return {};
+}
+
+} // namespace slag::metal

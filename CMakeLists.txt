@@ -190,15 +190,15 @@ if(SLAG_BACKEND_VULKAN)
 endif()
 
 if(SLAG_BACKEND_METAL)
-    target_sources(slag PRIVATE
+    set(_slag_metal_sources
         src/metal/MetalBackend.mm
+        src/metal/MetalDevice.mm
         src/metal/MetalInstance.mm
         src/metal/MetalNotImplemented.mm)
+    target_sources(slag PRIVATE ${_slag_metal_sources})
     # ARC manages the Objective-C objects; Slag's own allocations still go
     # through AllocatorCallbacks (ADR 0066).
-    set_source_files_properties(
-        src/metal/MetalBackend.mm src/metal/MetalInstance.mm src/metal/MetalNotImplemented.mm
-        PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set_source_files_properties(${_slag_metal_sources} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(slag PRIVATE "-framework Metal" "-framework QuartzCore" "-framework Foundation")
     list(APPEND SLAG_BACKEND_NAMES metal)
     list(APPEND _slag_builtin_namespaces metal)

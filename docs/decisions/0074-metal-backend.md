@@ -84,6 +84,28 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     Slang 2026.18.2), so the buffer layout tests can't check them on Metal.
     Not reported upstream yet (ADR 0034's list).
 
+- **2026-12-08, device initialization** (`src/metal/MetalDevice.mm`):
+  - Queues: one `MTL4CommandQueue` per Slag queue, whatever its type.
+    Every Metal queue runs render, compute and blit work, so queues are
+    never shared and need no lock (ADR 0068's list is unchanged).
+  - Heaps: the resource and sampler heaps are shared, write-combined
+    `MTLBuffer`s of `size × 8` bytes; a third, 16-byte buffer holds their
+    GPU addresses for `buffer(2)`. Metal reserves no heap range.
+  - Residency: Metal 4 makes nothing resident by itself. One residency set
+    per device, attached to every queue, holds the heaps; every buffer,
+    texture and memory block will join it at creation, so everything stays
+    resident as on D3D12 and Vulkan.
+  - `queueWaitIdle` signals a per-queue `MTLSharedEvent` and waits for it;
+    `deviceWaitIdle` does so for every queue.
+  - `memoryBudget`: unified memory, so only `shared` is filled:
+    `recommendedMaxWorkingSetSize` as the budget, `currentAllocatedSize` as
+    the usage.
+  - Not yet: pipeline cache data is ignored with an Info message (Metal 4's
+    `MTL4Archive` is the candidate); device loss isn't detected (it will
+    come from command buffer feedback at submit). Unchecked: the sampler
+    count limit for argument buffers, against `samplerHeapSize`'s default
+    of 2048.
+
 ## Testing
 
 Hosted macOS runners have no Metal 4 (ADR 0073, "Hosted runners"): CI
