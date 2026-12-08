@@ -58,7 +58,7 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   - 1D textures and 1D arrays have one mip and no RenderTarget usage, on
     every backend (ADR 0021): Metal has no 1D mipmaps (MSL spec §6.13).
     Rejected: a capability.
-  - `GraphicsDeviceCapabilities::samplerLodBias` (placeholder name): a
+  - `GraphicsDeviceCapabilities::samplerLodBias` (named 2026-12-08): a
     nonzero `SamplerDescriptor::mipLodBias` needs it. True on D3D12 and
     Vulkan; on Metal only Apple10 GPUs have `MTLSamplerDescriptor.lodBias`.
     Rejected: cutting `mipLodBias`. `samplerReduction` is likewise Apple10
@@ -88,7 +88,7 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
 | `.slagmetal`, `SLAGMETAL 1` | Metal shader files and their header's magic line |
 | `cmake/SlagMetalShader.cmake` | Writes `.slagmetal` files during the build |
 | `GraphicsDeviceCapabilities::sampleMask` | The pipeline sample mask works |
-| `GraphicsDeviceCapabilities::samplerLodBias` | A nonzero sampler LOD bias works (placeholder) |
+| `GraphicsDeviceCapabilities::samplerLodBias` | A nonzero sampler LOD bias works |
 
 ## Progress
 

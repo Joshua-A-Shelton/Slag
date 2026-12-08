@@ -7,8 +7,6 @@ this list.
 
 ## Needs a decision from the project owner
 
-- **`samplerLodBias` name** (ADR 0074): placeholder for the capability a
-  nonzero `SamplerDescriptor::mipLodBias` needs.
 - **One-plane depth/stencil texture copies on Metal** (ADR 0074, "textures
   and formats"): `copyTexture` with `TextureLocation::plane` copies one
   plane on D3D12 and Vulkan, but Metal's texture-to-texture copy has no
