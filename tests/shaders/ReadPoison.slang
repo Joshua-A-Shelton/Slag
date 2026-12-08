@@ -1,6 +1,8 @@
 // Reads a raw buffer slot, a float texture slot, and a uint texture slot into
 // an output buffer. Used by DescriptorTests.cpp for poison descriptors.
 
+import slag;
+
 struct PushConstants
 {
     uint rawBuffer;
@@ -13,12 +15,12 @@ struct PushConstants
 
 [shader("compute")]
 [numthreads(1, 1, 1)]
-void main()
+void computeMain()
 {
-    ByteAddressBuffer raw = ResourceDescriptorHeap[g_push.rawBuffer];
-    Texture2D<float4> floats = ResourceDescriptorHeap[g_push.floatTexture];
-    Texture2D<uint4> uints = ResourceDescriptorHeap[g_push.uintTexture];
-    RWStructuredBuffer<uint> output = ResourceDescriptorHeap[g_push.output];
+    ByteAddressBuffer raw = heapResource<ByteAddressBuffer>(g_push.rawBuffer);
+    Texture2D<float4> floats = heapResource<Texture2D<float4>>(g_push.floatTexture);
+    Texture2D<uint4> uints = heapResource<Texture2D<uint4>>(g_push.uintTexture);
+    RWStructuredBuffer<uint> output = heapResource<RWStructuredBuffer<uint>>(g_push.output);
     output[0] = raw.Load(0);
     float4 f = floats.Load(int3(0, 0, 0));
     output[1] = asuint(f.x);

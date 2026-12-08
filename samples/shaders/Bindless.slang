@@ -1,6 +1,8 @@
 // samples/bindless: a grid of instanced quads, each sampling the texture whose
 // heap index the per-instance table gives it.
 
+import slag;
+
 struct PushConstants
 {
     uint instances; // StructuredBuffer<uint>: a texture index per quad
@@ -35,7 +37,7 @@ VertexOutput vertexMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID
     float2 center = float2(-1.0 + (float(column) + 0.5) * cell, 1.0 - (float(row) + 0.5) * cell);
     float2 position = center + (uv - 0.5) * float2(size, -size);
 
-    StructuredBuffer<uint> instances = ResourceDescriptorHeap[g_push.instances];
+    StructuredBuffer<uint> instances = heapResource<StructuredBuffer<uint>>(g_push.instances);
     VertexOutput output;
     output.position = float4(position.x * g_push.aspect, position.y, 0.0, 1.0);
     output.uv = uv;
@@ -47,7 +49,7 @@ VertexOutput vertexMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID
 float4 pixelMain(VertexOutput input) : SV_Target
 {
     // The index varies within a draw, so it is marked non-uniform.
-    Texture2D<float4> texture = ResourceDescriptorHeap[NonUniformResourceIndex(input.texture)];
-    SamplerState sampler = SamplerDescriptorHeap[g_push.sampler];
+    Texture2D<float4> texture = heapResource<Texture2D<float4>>(nonUniform(input.texture));
+    SamplerState sampler = heapSampler<SamplerState>(g_push.sampler);
     return texture.Sample(sampler, input.uv);
 }

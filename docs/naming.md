@@ -434,11 +434,12 @@ own; Crucible asked); `execute` rather than `submit`; transients say so in
 their create functions. Reviewed afterwards: `defragment` kept,
 `movedResources` rather than `defragmentationMoves`.
 
-## Shader module (settled 2026-12-07; not built, ADR 0073)
+## Shader module (settled 2026-12-07; built on the `metal` branch, ADRs 0073, 0074)
 
 | Name | What it is |
 |---|---|
-| `slag.slang` (`import slag;`) | The Slang module with the slot accessors |
+| `slag.slang` (`import slag;`) | The Slang module with the slot accessors, in `shaders/` |
+| `SLAG_SHADER_MODULE_DIR` | CMake variable: the folder holding `slag.slang`, for `slangc -I` |
 | `heapResource<T>(slot)`, `heapSampler<T>(slot)` | A resource or sampler from its heap slot, on every target |
 | `nonUniform(slot)` | Marks a slot that varies across threads; a stopgap until Slang supports `NonUniformResourceIndex` on Metal |
 | `SlagHeapEntry<T>`, `SlagMetalHeaps`, `slagMetalHeaps` | Metal internals; prefixed so they never collide with shader names |

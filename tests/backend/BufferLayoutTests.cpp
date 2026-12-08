@@ -148,7 +148,7 @@ void testGroup(slag::Backend backend, const layout::Group& group)
     REQUIRE(device);
     REQUIRE(static_cast<bool>(device->initialize({})));
 
-    const std::string base = std::string(SLAG_SHADER_DIR "/Layout") + group.name + ".main";
+    const std::string base = std::string(SLAG_SHADER_DIR "/Layout") + group.name + ".computeMain";
     std::vector<char> spirv = readFile(base + ".spv");
     std::vector<char> dxil = readFile(base + ".dxil");
     std::vector<slag::ShaderBinary> binaries;
@@ -160,7 +160,8 @@ void testGroup(slag::Backend backend, const layout::Group& group)
     {
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
     }
-    slag::Pipeline* pipeline = device->createComputePipeline({.compute = {.binaries = binaries}}).value();
+    slag::Pipeline* pipeline =
+        device->createComputePipeline({.compute = {.binaries = binaries, .entryPoint = "computeMain"}}).value();
     REQUIRE(pipeline);
 
     auto buffer = [&](uint64_t size, slag::MemoryKind kind) {

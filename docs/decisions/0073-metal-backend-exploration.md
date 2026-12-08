@@ -62,7 +62,8 @@ root constant buffer at `register(b1)`, and get 128 bytes of push constants
   - Costs: shaders that target Metal must use the accessors. A Metal
     buffer entry is a bare pointer, so its size is lost (no
     `GetDimensions`, no bounds); formatted buffers need texture buffers.
-- **The accessor module (drafted 2026-12-07; names settled, not built).**
+- **The accessor module (drafted 2026-12-07; built as `shaders/slag.slang`,
+  ADR 0074).**
   `slag.slang` (`import slag;`), with one generic pair covering every
   resource kind:
 

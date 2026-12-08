@@ -28,8 +28,8 @@ void runFillBuffer(TestInstance& test, slag::GraphicsDevice* device, bool indire
     MESSAGE("device: " << std::string(device->info().name));
     REQUIRE(static_cast<bool>(device->initialize({})));
 
-    std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.main.spv");
-    std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.main.dxil");
+    std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.spv");
+    std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.dxil");
     std::vector<slag::ShaderBinary> binaries;
     if (!dxil.empty())
     {
@@ -42,7 +42,7 @@ void runFillBuffer(TestInstance& test, slag::GraphicsDevice* device, bool indire
     REQUIRE_FALSE(binaries.empty());
 
     slag::Result<slag::Pipeline*> pipeline = device->createComputePipeline(
-        {.compute = {.binaries = binaries, .entryPoint = "main"}, .debugName = "FillBuffer"});
+        {.compute = {.binaries = binaries, .entryPoint = "computeMain"}, .debugName = "FillBuffer"});
     REQUIRE(static_cast<bool>(pipeline));
 
     constexpr uint32_t elementCount = 10000;
@@ -136,8 +136,8 @@ void testPipelineCache(slag::Backend backend)
     TestInstance test(backend);
     slag::GraphicsDevice* device = test.firstDevice();
     REQUIRE(device);
-    std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.main.spv");
-    std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.main.dxil");
+    std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.spv");
+    std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.dxil");
     std::vector<slag::ShaderBinary> binaries;
     if (!dxil.empty())
     {
@@ -148,7 +148,8 @@ void testPipelineCache(slag::Backend backend)
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
     }
     auto createAndDestroy = [&] {
-        slag::Result<slag::Pipeline*> pipeline = device->createComputePipeline({.compute = {.binaries = binaries}});
+        slag::Result<slag::Pipeline*> pipeline =
+            device->createComputePipeline({.compute = {.binaries = binaries, .entryPoint = "computeMain"}});
         REQUIRE(static_cast<bool>(pipeline));
         device->destroy(pipeline.value());
     };

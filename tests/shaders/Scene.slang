@@ -1,6 +1,8 @@
 // The M3 scene (SceneTests.cpp): vertex-colored or textured quads, tinted by
 // the root constant buffer. Vertices with color alpha 0 are textured.
 
+import slag;
+
 struct PushConstants
 {
     uint texture;
@@ -45,8 +47,8 @@ float4 pixelMain(VertexOutput input) : SV_Target
 {
     if (input.color.a == 0.0)
     {
-        Texture2D<float4> texture = ResourceDescriptorHeap[g_push.texture];
-        SamplerState sampler = SamplerDescriptorHeap[g_push.sampler];
+        Texture2D<float4> texture = heapResource<Texture2D<float4>>(g_push.texture);
+        SamplerState sampler = heapSampler<SamplerState>(g_push.sampler);
         return float4(texture.Sample(sampler, input.uv).rgb, 1.0) * g_tint.value;
     }
     return input.color * g_tint.value;

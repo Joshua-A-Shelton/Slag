@@ -4,6 +4,8 @@
 // Guards against shader-slang/slang#14541: heap constant buffer matrices read
 // wrong on NVIDIA Vulkan.
 
+import slag;
+
 struct PushConstants
 {
     uint constants;
@@ -21,10 +23,10 @@ struct Matrices
 ConstantBuffer<Matrices> g_root : register(b1);
 
 [numthreads(1, 1, 1)]
-void main(uint3 id : SV_DispatchThreadID)
+void computeMain(uint3 id : SV_DispatchThreadID)
 {
-    ConstantBuffer<Matrices> heap = ResourceDescriptorHeap[g_push.constants];
-    RWStructuredBuffer<float4> output = ResourceDescriptorHeap[g_push.output];
+    ConstantBuffer<Matrices> heap = heapResource<ConstantBuffer<Matrices>>(g_push.constants);
+    RWStructuredBuffer<float4> output = heapResource<RWStructuredBuffer<float4>>(g_push.output);
     const float4 v = float4(1.0, 2.0, 3.0, 4.0);
 
     float4x4 square = heap.square;

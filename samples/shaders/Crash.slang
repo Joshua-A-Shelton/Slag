@@ -1,5 +1,7 @@
 // samples/crash: writes through a descriptor whose buffer memory is gone.
 
+import slag;
+
 struct PushConstants
 {
     uint buffer; // RWStructuredBuffer<uint>
@@ -16,7 +18,7 @@ void computeMain(uint3 id : SV_DispatchThreadID)
     uint index = id.x * g_push.stride;
     if (index < g_push.count)
     {
-        RWStructuredBuffer<uint> output = ResourceDescriptorHeap[g_push.buffer];
+        RWStructuredBuffer<uint> output = heapResource<RWStructuredBuffer<uint>>(g_push.buffer);
         output[index] = id.x;
     }
 }

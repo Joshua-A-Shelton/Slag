@@ -26,8 +26,8 @@ std::vector<char> readFile(const std::string& path)
 slag::Pipeline* computePipeline(slag::GraphicsDevice* device, const char* name, std::vector<char>& spirv,
                                 std::vector<char>& dxil)
 {
-    spirv = readFile(std::string(SLAG_SHADER_DIR "/") + name + ".main.spv");
-    dxil = readFile(std::string(SLAG_SHADER_DIR "/") + name + ".main.dxil");
+    spirv = readFile(std::string(SLAG_SHADER_DIR "/") + name + ".computeMain.spv");
+    dxil = readFile(std::string(SLAG_SHADER_DIR "/") + name + ".computeMain.dxil");
     std::vector<slag::ShaderBinary> binaries;
     if (!dxil.empty())
     {
@@ -37,7 +37,9 @@ slag::Pipeline* computePipeline(slag::GraphicsDevice* device, const char* name, 
     {
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
     }
-    return device->createComputePipeline({.compute = {.binaries = binaries}, .debugName = name}).value();
+    return device
+        ->createComputePipeline({.compute = {.binaries = binaries, .entryPoint = "computeMain"}, .debugName = name})
+        .value();
 }
 
 struct Float4

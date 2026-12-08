@@ -2,6 +2,8 @@
 // compute queue. The field is deliberately expensive, so the work is long
 // enough to measure.
 
+import slag;
+
 struct Particle
 {
     float2 position;
@@ -38,8 +40,8 @@ void computeMain(uint3 id : SV_DispatchThreadID)
     {
         return;
     }
-    StructuredBuffer<Particle> input = ResourceDescriptorHeap[g_push.input];
-    RWStructuredBuffer<Particle> output = ResourceDescriptorHeap[g_push.output];
+    StructuredBuffer<Particle> input = heapResource<StructuredBuffer<Particle>>(g_push.input);
+    RWStructuredBuffer<Particle> output = heapResource<RWStructuredBuffer<Particle>>(g_push.output);
     Particle particle = input[id.x];
     const float dt = 1.0 / 60.0;
     particle.velocity = particle.velocity * 0.98 + flow(particle.position, g_push.time) * dt;

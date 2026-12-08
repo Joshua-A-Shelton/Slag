@@ -147,6 +147,7 @@ tests/
   unit/                        no GPU needed
   validation/                  every validation check, on a null test backend (no GPU)
   backend/                     runs on every compiled backend
+shaders/                       slag.slang: slot accessors shaders import (ADRs 0073, 0074)
 samples/                       triangle, textured_quad, compute, bindless, multi_queue, render_graph; crash (run by hand)
 third_party/                   pinned: Vulkan-Headers, Agility SDK (ADR 0061)
 docs/                          decisions/, naming.md, open-items.md, format-support.md, milestones.md
@@ -356,7 +357,11 @@ Accepted decisions live in `docs/decisions/`.
   `slag_add_shader(<target> SOURCE ... ENTRY ... STAGE compute|vertex|pixel)`
   (`cmake/SlagShaders.cmake`): SPIR-V when the Vulkan backend is on (checked
   with `spirv-val` if found), DXIL when the D3D12 backend is on (needs DXC,
-  so Windows only). Tested with Slang 2026.18.2.
+  so Windows only), a metallib when the Metal backend is on (Slang's Metal
+  output through Apple's `metal` compiler). It adds `SLAG_SHADER_MODULE_DIR`
+  (where `slag.slang` lives) to the import path; Metal shaders must read
+  resources through its accessors and can't name an entry point `main`.
+  Tested with Slang 2026.18.2.
 - Slag implements its own Vulkan loader (per-device function tables, no
   link-time dependency on `vulkan-1`), its own memory sub-allocator for both
   backends, and its own SPIR-V input reflection.

@@ -125,6 +125,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/slang" && tar -xzf slang.tar.gz -C "$RUNNER_TEMP/slang"
           echo "$RUNNER_TEMP/slang/bin" >> "$GITHUB_PATH"
 
+      # Xcode 26 ships the metal compiler as a separate component.
+      - name: Install the Metal toolchain
+        run: xcrun -sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+
       - name: Configure
         # No samples yet: they have no Metal window path.
         run: cmake --preset ${{ matrix.preset }} -DSLAG_BUILD_SAMPLES=OFF

@@ -3,27 +3,39 @@
 #
 #   slag_add_shader(<target> SOURCE <file.slang> ENTRY <name> STAGE <compute|vertex|pixel>)
 #
-# Writes <name-of-source>.<entry>.spv (Vulkan backend) and .dxil (D3D12
-# backend) into ${CMAKE_CURRENT_BINARY_DIR}/shaders and makes <target> depend
-# on them. SPIR-V is checked with spirv-val when it is available and
+# Writes <name-of-source>.<entry>.spv (Vulkan backend), .dxil (D3D12 backend)
+# and .metallib (Metal backend) into ${CMAKE_CURRENT_BINARY_DIR}/shaders and
+# makes <target> depend on them. Shaders can `import slag;`: the slot
+# accessors in SLAG_SHADER_MODULE_DIR (ADRs 0073, 0074), which shaders built
+# for Metal must use. SPIR-V is checked with spirv-val when it is available and
 # SLAG_VALIDATE_SPIRV is on (descriptor-heap SPIR-V needs SPIRV-Tools 2026.3+),
 # with scalar block layout, which Slag enables on every device and D3D12's
 # layouts need (ADR 0034).
 
 find_program(SLAG_SLANGC slangc)
 find_program(SLAG_SPIRV_VAL spirv-val)
+if(SLAG_BACKEND_METAL)
+    find_program(SLAG_XCRUN xcrun)
+endif()
 option(SLAG_VALIDATE_SPIRV "Validate generated SPIR-V with spirv-val" ON)
 
 # Required for every Vulkan shader: descriptor heaps with one shared slot index
 # space, D3D register numbers as Vulkan bindings so the root constant buffer
 # (register b1) is binding 1, and D3D12's buffer layouts (ADRs 0029, 0034,
 # 0044).
+# The folder holding slag.slang, for slangc's -I in shader builds of one's own.
+get_filename_component(SLAG_SHADER_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}/../shaders" ABSOLUTE)
+
 set(SLAG_SLANG_SPIRV_FLAGS
     -capability spvDescriptorHeapEXT
     -spirv-unified-descriptor-heap-stride
     -fvk-b-shift 0 0
     -fvk-use-dx-layout
     -fvk-use-entrypoint-name)
+
+# Slang warns about register(b1) having no Vulkan binding on every target;
+# for Metal the register alone gives the buffer index (ADR 0074).
+set(SLAG_SLANG_METAL_FLAGS -warnings-disable 39029)
 
 function(slag_add_shader target)
     cmake_parse_arguments(ARG "" "SOURCE;ENTRY;STAGE" "" ${ARGN})
@@ -45,6 +57,7 @@ function(slag_add_shader target)
     endif()
 
     get_filename_component(_source "${ARG_SOURCE}" ABSOLUTE)
+    set(_module "${SLAG_SHADER_MODULE_DIR}/slag.slang")
     get_filename_component(_name "${ARG_SOURCE}" NAME_WE)
     set(_out_dir "${CMAKE_CURRENT_BINARY_DIR}/shaders")
     set(_outputs)
@@ -58,9 +71,9 @@ function(slag_add_shader target)
         add_custom_command(OUTPUT "${_spv}"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${_out_dir}"
             COMMAND "${SLAG_SLANGC}" "${_source}" -target spirv -profile spirv_1_6
-                -stage ${ARG_STAGE} -entry ${ARG_ENTRY} ${SLAG_SLANG_SPIRV_FLAGS} -o "${_spv}"
+                -stage ${ARG_STAGE} -entry ${ARG_ENTRY} -I "${SLAG_SHADER_MODULE_DIR}" ${SLAG_SLANG_SPIRV_FLAGS} -o "${_spv}"
             ${_validate}
-            DEPENDS "${_source}"
+            DEPENDS "${_source}" "${_module}"
             COMMENT "Slang ${_name}.${ARG_ENTRY} -> SPIR-V"
             VERBATIM)
         list(APPEND _outputs "${_spv}")
@@ -71,11 +84,33 @@ function(slag_add_shader target)
         add_custom_command(OUTPUT "${_dxil}"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${_out_dir}"
             COMMAND "${SLAG_SLANGC}" "${_source}" -target dxil -profile ${_dxil_profile}
-                -entry ${ARG_ENTRY} -o "${_dxil}"
-            DEPENDS "${_source}"
+                -entry ${ARG_ENTRY} -I "${SLAG_SHADER_MODULE_DIR}" -o "${_dxil}"
+            DEPENDS "${_source}" "${_module}"
             COMMENT "Slang ${_name}.${ARG_ENTRY} -> DXIL"
             VERBATIM)
         list(APPEND _outputs "${_dxil}")
+    endif()
+
+    # Slang writes Metal Shading Language; Apple's metal compiler turns it
+    # into a metallib. Metal reserves `main` (Slang would rename it main_0).
+    if(SLAG_BACKEND_METAL)
+        if(ARG_ENTRY STREQUAL "main")
+            message(FATAL_ERROR "slag_add_shader: Metal can't name an entry point 'main' (${ARG_SOURCE})")
+        endif()
+        if(NOT SLAG_XCRUN)
+            message(FATAL_ERROR "slag_add_shader: xcrun not found; install the Xcode command line tools")
+        endif()
+        set(_msl "${_out_dir}/${_name}.${ARG_ENTRY}.metal")
+        set(_metallib "${_out_dir}/${_name}.${ARG_ENTRY}.metallib")
+        add_custom_command(OUTPUT "${_metallib}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${_out_dir}"
+            COMMAND "${SLAG_SLANGC}" "${_source}" -target metal -stage ${ARG_STAGE} -entry ${ARG_ENTRY}
+                -I "${SLAG_SHADER_MODULE_DIR}" ${SLAG_SLANG_METAL_FLAGS} -o "${_msl}"
+            COMMAND "${SLAG_XCRUN}" -sdk macosx metal -std=metal4.0 -o "${_metallib}" "${_msl}"
+            DEPENDS "${_source}" "${_module}"
+            COMMENT "Slang ${_name}.${ARG_ENTRY} -> metallib"
+            VERBATIM)
+        list(APPEND _outputs "${_metallib}")
     endif()
 
     set(_shader_target "${target}_shader_${_name}_${ARG_ENTRY}")

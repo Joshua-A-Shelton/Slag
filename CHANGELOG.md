@@ -10,6 +10,13 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   `Backend::Metal`, `ShaderFormat::Metallib`, `WindowKind::MetalLayer`,
   `MetalOptions`, and `SLAG_BACKEND_METAL`. It lists devices; nothing else
   works yet.
+- `shaders/slag.slang` (`import slag;`), the slot accessors
+  `heapResource<T>`, `heapSampler<T>` and `nonUniform`: one shader source
+  for D3D12, Vulkan and Metal (ADRs 0073, 0074). `slag_add_shader` builds
+  metallibs when the Metal backend is on and puts the module on the import
+  path, which `SLAG_SHADER_MODULE_DIR` names for other shader builds. The
+  test and sample shaders use the accessors; test compute entry points are
+  `computeMain`, since Metal reserves `main`.
 - `WindowKind` values from 0x80 up are reserved for external backends, as
   `Backend` and `ShaderFormat` values are (ADR 0055).
 

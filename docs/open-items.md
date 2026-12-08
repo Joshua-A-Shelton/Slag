@@ -20,9 +20,23 @@ this list.
   - row reads of heap constant buffer matrices, which aren't covered by
     shader-slang/slang#14541 (to Slang).
 
+- **`ShaderStage::entryPoint` defaults to `"main"`** (ADR 0074), a name
+  Metal reserves. For 2.0: keep the default (Metal shaders must name their
+  entry points), change it, or drop it.
+- **Buffer layouts on Metal** (ADR 0074, "shader path"): Slang's Metal
+  output packs constant buffers differently from D3D12 (a `float3` takes 16
+  bytes). Run the buffer layout tests on a Mac, then decide between shader
+  rules, a Slang change, or a documented difference.
+
 ## Still to test (no public documentation found)
 
-None for v1.0: the rest is deferred below (M8).
+None for v1.0: the rest is deferred below (M8). For 2.0:
+
+- Slang's SPIR-V carries no `NonUniform` decoration for
+  `NonUniformResourceIndex` through descriptor heaps (seen 2026-12-07 in the
+  bindless sample, with and without `nonUniform`; DXC keeps the flag in
+  DXIL). Check whether Vulkan needs it there, then report it or note why
+  not (ADRs 0034, 0073).
 
 ## Resolved on 2026-10-23
 

@@ -1,6 +1,8 @@
 // Reads one value through every descriptor kind and writes them to an output
 // buffer; writes one texel of a RWTexture2D. Used by DescriptorTests.cpp.
 
+import slag;
+
 struct PushConstants
 {
     uint constants;
@@ -21,16 +23,16 @@ struct Constants
 };
 
 [numthreads(1, 1, 1)]
-void main(uint3 id : SV_DispatchThreadID)
+void computeMain(uint3 id : SV_DispatchThreadID)
 {
-    RWStructuredBuffer<float4> output = ResourceDescriptorHeap[g_push.output];
-    ConstantBuffer<Constants> constants = ResourceDescriptorHeap[g_push.constants];
-    ByteAddressBuffer raw = ResourceDescriptorHeap[g_push.raw];
-    StructuredBuffer<float4> structured = ResourceDescriptorHeap[g_push.structured];
-    Buffer<float4> typed = ResourceDescriptorHeap[g_push.typed];
-    Texture2D<float4> texture = ResourceDescriptorHeap[g_push.texture];
-    SamplerState sampler = SamplerDescriptorHeap[g_push.sampler];
-    RWTexture2D<float4> rwTexture = ResourceDescriptorHeap[g_push.rwTexture];
+    RWStructuredBuffer<float4> output = heapResource<RWStructuredBuffer<float4>>(g_push.output);
+    ConstantBuffer<Constants> constants = heapResource<ConstantBuffer<Constants>>(g_push.constants);
+    ByteAddressBuffer raw = heapResource<ByteAddressBuffer>(g_push.raw);
+    StructuredBuffer<float4> structured = heapResource<StructuredBuffer<float4>>(g_push.structured);
+    Buffer<float4> typed = heapResource<Buffer<float4>>(g_push.typed);
+    Texture2D<float4> texture = heapResource<Texture2D<float4>>(g_push.texture);
+    SamplerState sampler = heapSampler<SamplerState>(g_push.sampler);
+    RWTexture2D<float4> rwTexture = heapResource<RWTexture2D<float4>>(g_push.rwTexture);
 
     output[0] = constants.value;
     output[1] = asfloat(raw.Load4(16));

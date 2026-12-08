@@ -1,5 +1,7 @@
 // samples/compute: animates a plasma pattern into a RWTexture2D.
 
+import slag;
+
 struct PushConstants
 {
     uint texture;
@@ -17,7 +19,7 @@ void computeMain(uint3 id : SV_DispatchThreadID)
     {
         return;
     }
-    RWTexture2D<float4> output = ResourceDescriptorHeap[g_push.texture];
+    RWTexture2D<float4> output = heapResource<RWTexture2D<float4>>(g_push.texture);
     float2 p = float2(id.xy) / float(g_push.size) * 8.0;
     float t = g_push.time;
     float v = sin(p.x + t) + sin(p.y * 0.7 + t * 1.3) + sin((p.x + p.y) * 0.5 + t * 0.7) +

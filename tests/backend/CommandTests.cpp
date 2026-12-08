@@ -103,8 +103,8 @@ void testQueueChain(slag::Backend backend)
     REQUIRE(device);
     REQUIRE(static_cast<bool>(device->initialize({})));
 
-    std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.main.spv");
-    std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.main.dxil");
+    std::vector<char> spirv = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.spv");
+    std::vector<char> dxil = readFile(SLAG_SHADER_DIR "/FillBuffer.computeMain.dxil");
     std::vector<slag::ShaderBinary> binaries;
     if (!dxil.empty())
     {
@@ -114,7 +114,8 @@ void testQueueChain(slag::Backend backend)
     {
         binaries.push_back({slag::ShaderFormat::Spirv, spirv.data(), spirv.size()});
     }
-    slag::Pipeline* pipeline = device->createComputePipeline({.compute = {.binaries = binaries}}).value();
+    slag::Pipeline* pipeline =
+        device->createComputePipeline({.compute = {.binaries = binaries, .entryPoint = "computeMain"}}).value();
     REQUIRE(pipeline);
 
     constexpr uint32_t elementCount = 4096;

@@ -1,6 +1,8 @@
 // samples/textured_quad: an indexed quad sampling a texture through the heaps,
 // spinning by an angle in the root constant buffer.
 
+import slag;
+
 struct PushConstants
 {
     uint texture;
@@ -44,7 +46,7 @@ VertexOutput vertexMain(VertexInput input)
 [shader("pixel")]
 float4 pixelMain(VertexOutput input) : SV_Target
 {
-    Texture2D<float4> texture = ResourceDescriptorHeap[g_push.texture];
-    SamplerState sampler = SamplerDescriptorHeap[g_push.sampler];
+    Texture2D<float4> texture = heapResource<Texture2D<float4>>(g_push.texture);
+    SamplerState sampler = heapSampler<SamplerState>(g_push.sampler);
     return texture.Sample(sampler, input.uv);
 }

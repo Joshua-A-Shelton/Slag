@@ -54,6 +54,26 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   with `initializeDevice`. Not yet: `slag/native/Metal.h`, metallib output
   from `slag_add_shader`, `slag.slang`, a sample window path. CI builds it
   on `macos-26`; nothing has run on Apple silicon.
+- **2026-12-07, shader path:** `shaders/slag.slang` holds the accessors
+  as drafted in ADR 0073; `SLAG_SHADER_MODULE_DIR` names its folder.
+  `slag_add_shader` writes `<source>.<entry>.metallib` when the Metal
+  backend is on: `slangc -target metal`, then `xcrun -sdk macosx metal
+  -std=metal4.0`. Every test and sample shader reads its resources through
+  the accessors (the generator writes the layout shaders that way; the
+  "Toolchain still fails" shaders keep the heaps, being D3D12/Vulkan
+  checks). D3D12 and Vulkan output is unchanged apart from a local copy of
+  the non-uniform slot in SPIR-V; the Vulkan tests pass as before on RADV.
+  Findings:
+  - Metal reserves `main`: Slang renames such an entry point `main_0`. Test
+    compute shaders are now `computeMain`, and `slag_add_shader` refuses
+    `main` when building metallibs. `ShaderStage::entryPoint` still defaults
+    to `"main"` (docs/open-items.md).
+  - **Slang's Metal constant buffer layout isn't D3D12's.** A `float3`
+    takes 16 bytes in MSL, so in `{ float4 a; float3 b; float c; }` `c` is
+    at byte 32 on Metal and 28 on D3D12 and Vulkan (Slang's reflection
+    agrees; it has no Metal equivalent of `-fvk-use-dx-layout`). C++ structs
+    shared with shaders would read differently on Metal. The layout tests
+    will show the extent on a Mac (docs/open-items.md).
 
 ## Testing
 

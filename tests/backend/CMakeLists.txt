@@ -30,13 +30,13 @@ endif()
 doctest_discover_tests(slag_backend_tests PROPERTIES LABELS gpu)
 
 # Shaders for the backend tests (SLAG_SHADER_DIR points at them).
-slag_add_shader(slag_backend_tests SOURCE ../shaders/FillBuffer.slang ENTRY main STAGE compute)
-slag_add_shader(slag_backend_tests SOURCE ../shaders/DescriptorKinds.slang ENTRY main STAGE compute)
-slag_add_shader(slag_backend_tests SOURCE ../shaders/RootConstants.slang ENTRY main STAGE compute)
-slag_add_shader(slag_backend_tests SOURCE ../shaders/Matrices.slang ENTRY main STAGE compute)
+slag_add_shader(slag_backend_tests SOURCE ../shaders/FillBuffer.slang ENTRY computeMain STAGE compute)
+slag_add_shader(slag_backend_tests SOURCE ../shaders/DescriptorKinds.slang ENTRY computeMain STAGE compute)
+slag_add_shader(slag_backend_tests SOURCE ../shaders/RootConstants.slang ENTRY computeMain STAGE compute)
+slag_add_shader(slag_backend_tests SOURCE ../shaders/Matrices.slang ENTRY computeMain STAGE compute)
 foreach(group Scalars Vectors Matrices RowMajor Arrays MatrixArrays RowMajorArrays Structs NestedStructs StructArrays
               ArraysInStructs)
-    slag_add_shader(slag_backend_tests SOURCE ../shaders/Layout${group}.slang ENTRY main STAGE compute)
+    slag_add_shader(slag_backend_tests SOURCE ../shaders/Layout${group}.slang ENTRY computeMain STAGE compute)
 endforeach()
 
 # Shaders the toolchain can't build yet (ADR 0034). Each test passes while
@@ -60,7 +60,7 @@ endif()
 if(SLAG_BACKEND_D3D12)
     slag_expect_shader_failure(LayoutKnownFailureDxcArrays dxil)
 endif()
-slag_add_shader(slag_backend_tests SOURCE ../shaders/ReadPoison.slang ENTRY main STAGE compute)
+slag_add_shader(slag_backend_tests SOURCE ../shaders/ReadPoison.slang ENTRY computeMain STAGE compute)
 slag_add_shader(slag_backend_tests SOURCE ../shaders/Triangle.slang ENTRY vertexMain STAGE vertex)
 slag_add_shader(slag_backend_tests SOURCE ../shaders/Triangle.slang ENTRY pixelMain STAGE pixel)
 slag_add_shader(slag_backend_tests SOURCE ../shaders/DrawId.slang ENTRY vertexMain STAGE vertex)

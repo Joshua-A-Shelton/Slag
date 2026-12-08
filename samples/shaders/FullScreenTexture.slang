@@ -1,6 +1,8 @@
 // samples/compute: a full-screen triangle sampling a texture, letterboxed to
 // a square.
 
+import slag;
+
 struct PushConstants
 {
     uint texture;
@@ -35,7 +37,7 @@ float4 pixelMain(VertexOutput input) : SV_Target
     {
         return float4(0.02, 0.02, 0.04, 1.0);
     }
-    Texture2D<float4> texture = ResourceDescriptorHeap[g_push.texture];
-    SamplerState sampler = SamplerDescriptorHeap[g_push.sampler];
+    Texture2D<float4> texture = heapResource<Texture2D<float4>>(g_push.texture);
+    SamplerState sampler = heapSampler<SamplerState>(g_push.sampler);
     return texture.Sample(sampler, input.uv);
 }

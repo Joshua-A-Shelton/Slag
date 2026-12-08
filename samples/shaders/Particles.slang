@@ -1,6 +1,8 @@
 // samples/multi_queue: draws each particle as a small additive quad, colored
 // by the texture the copy queue uploads.
 
+import slag;
+
 struct Particle
 {
     float2 position;
@@ -32,9 +34,9 @@ VertexOutput vertexMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID
     uint corner = corners[vertex];
     float2 local = float2(corner == 1 || corner == 2 ? 1.0 : -1.0, corner >= 2 ? -1.0 : 1.0);
 
-    StructuredBuffer<Particle> particles = ResourceDescriptorHeap[g_push.particles];
-    Texture2D<float4> texture = ResourceDescriptorHeap[g_push.texture];
-    SamplerState sampler = SamplerDescriptorHeap[g_push.sampler];
+    StructuredBuffer<Particle> particles = heapResource<StructuredBuffer<Particle>>(g_push.particles);
+    Texture2D<float4> texture = heapResource<Texture2D<float4>>(g_push.texture);
+    SamplerState sampler = heapSampler<SamplerState>(g_push.sampler);
     Particle particle = particles[instance];
     float2 uv = particle.position * float2(0.5, -0.5) + 0.5;
 

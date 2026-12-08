@@ -1,6 +1,8 @@
 // Copies the root constant buffer (register b1, ADR 0044) into an output
 // buffer. Used by DescriptorTests.cpp.
 
+import slag;
+
 struct PushConstants
 {
     uint output;
@@ -17,9 +19,9 @@ struct Frame
 ConstantBuffer<Frame> g_frame : register(b1);
 
 [numthreads(1, 1, 1)]
-void main(uint3 id : SV_DispatchThreadID)
+void computeMain(uint3 id : SV_DispatchThreadID)
 {
-    RWStructuredBuffer<float4> output = ResourceDescriptorHeap[g_push.output];
+    RWStructuredBuffer<float4> output = heapResource<RWStructuredBuffer<float4>>(g_push.output);
     output[0] = g_frame.first;
     output[1] = asfloat(g_frame.second);
 }
