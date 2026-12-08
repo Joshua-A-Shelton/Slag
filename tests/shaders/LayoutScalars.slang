@@ -77,7 +77,7 @@ void computeMain(uint3 id : SV_DispatchThreadID)
     case 6: // byte address buffer, Load<T> at byte 16
         __target_switch
         {
-        case metal: break; // Slang bit-casts bool (ADR 0074)
+        case metal: break; // Slang emits an invalid as_type (ADR 0074)
         default: emitCopy(raw.Load<Scalars>(16)); break;
         }
         break;
@@ -101,7 +101,7 @@ void computeMain(uint3 id : SV_DispatchThreadID)
         RWByteAddressBuffer dst = heapResource<RWByteAddressBuffer>(g_push.dst);
         __target_switch
         {
-        case metal: break; // Slang bit-casts bool (ADR 0074)
+        case metal: break; // Slang emits an invalid as_type (ADR 0074)
         default: dst.Store<Scalars>(16, raw.Load<Scalars>(16)); break;
         }
         break;

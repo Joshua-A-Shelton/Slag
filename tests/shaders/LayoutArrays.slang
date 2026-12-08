@@ -120,7 +120,11 @@ void computeMain(uint3 id : SV_DispatchThreadID)
         emitCopy(structured[1]);
         break;
     case 6: // byte address buffer, Load<T> at byte 16
-        emitCopy(raw.Load<Arrays>(16));
+        __target_switch
+        {
+        case metal: break; // Slang emits an invalid as_type (ADR 0074)
+        default: emitCopy(raw.Load<Arrays>(16)); break;
+        }
         break;
     case 9: // structured buffer store: element 1 copied to element 1
     {
@@ -131,7 +135,11 @@ void computeMain(uint3 id : SV_DispatchThreadID)
     case 10: // byte address buffer Store<T> at byte 16
     {
         RWByteAddressBuffer dst = heapResource<RWByteAddressBuffer>(g_push.dst);
-        dst.Store<Arrays>(16, raw.Load<Arrays>(16));
+        __target_switch
+        {
+        case metal: break; // Slang emits an invalid as_type (ADR 0074)
+        default: dst.Store<Arrays>(16, raw.Load<Arrays>(16)); break;
+        }
         break;
     }
     default:

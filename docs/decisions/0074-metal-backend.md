@@ -74,11 +74,13 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     agrees; it has no Metal equivalent of `-fvk-use-dx-layout`). C++ structs
     shared with shaders would read differently on Metal. The layout tests
     will show the extent on a Mac (docs/open-items.md).
-  - Slang's Metal output bit-casts `bool` for byte address buffer
-    `Load<T>` / `Store<T>` (`as_type<bool>`), which Apple's compiler
-    rejects. The layout shaders leave those two paths out of Metal builds
-    for types with a `bool` (Scalars, Vectors), so the buffer layout tests
-    can't check them on Metal. Not reported upstream yet (ADR 0034's list).
+  - Slang's Metal output bit-casts `bool`s and arrays for byte address
+    buffer `Load<T>` / `Store<T>` (`as_type<bool>`, `as_type<array<…>>`),
+    which Apple's compiler rejects. The generator compiles each layout
+    shader for Metal and, where it finds such a cast, leaves those two paths
+    out of Metal builds (Scalars, Vectors, Arrays, ArraysInStructs as of
+    Slang 2026.18.2), so the buffer layout tests can't check them on Metal.
+    Not reported upstream yet (ADR 0034's list).
 
 ## Testing
 
