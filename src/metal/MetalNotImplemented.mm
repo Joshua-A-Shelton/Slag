@@ -50,29 +50,6 @@ Result<TimestampCalibration> calibrateTimestamps(const CommandQueueCommon* queue
     return Status::Unsupported;
 }
 
-Result<SemaphoreCommon*> createSemaphore(GraphicsDeviceCommon* device, const SemaphoreDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void destroySemaphore(GraphicsDeviceCommon* device, SemaphoreCommon* semaphore) {}
-
-uint64_t semaphoreValue(const SemaphoreCommon* semaphore)
-{
-    return 0;
-}
-
-Result<void> signalSemaphore(SemaphoreCommon* semaphore, uint64_t value)
-{
-    return Status::Unsupported;
-}
-
-Result<void> waitSemaphores(GraphicsDeviceCommon* device, std::span<const SemaphoreValue> values, WaitMode mode,
-                            uint64_t timeoutNs)
-{
-    return Status::Unsupported;
-}
-
 Result<MemoryBlockCommon*> createMemoryBlock(GraphicsDeviceCommon* device, const MemoryBlockDesc& desc)
 {
     return Status::Unsupported;
@@ -132,28 +109,6 @@ void writeTextureDescriptor(GraphicsDeviceCommon* device, uint32_t index, const 
 
 void writeSamplerDescriptor(GraphicsDeviceCommon* device, uint32_t index, const SamplerDescriptor& descriptor) {}
 
-Result<CommandBufferCommon*> createCommandBuffer(GraphicsDeviceCommon* device, const CommandBufferDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void destroyCommandBuffer(GraphicsDeviceCommon* device, CommandBufferCommon* commandBuffer) {}
-
-Result<void> beginCommandBuffer(CommandBufferCommon* commandBuffer)
-{
-    return Status::Unsupported;
-}
-
-Result<void> endCommandBuffer(CommandBufferCommon* commandBuffer)
-{
-    return Status::Unsupported;
-}
-
-Result<void> resetCommandBuffer(CommandBufferCommon* commandBuffer)
-{
-    return Status::Unsupported;
-}
-
 void cmdBindPipeline(CommandBufferCommon* commandBuffer, PipelineCommon* pipeline) {}
 
 void cmdBeginRendering(CommandBufferCommon* commandBuffer, const RenderingDesc& desc, uint32_t width, uint32_t height,
@@ -192,25 +147,7 @@ void cmdDrawIndexed(CommandBufferCommon* commandBuffer, uint32_t indexCount, uin
                     uint32_t firstIndex, int32_t vertexOffset, uint32_t firstInstance)
 {}
 
-void cmdPushConstants(CommandBufferCommon* commandBuffer, const void* data, uint32_t size, uint32_t offset) {}
-
-void cmdSetConstantBuffer(CommandBufferCommon* commandBuffer, uint64_t address, uint32_t size) {}
-
 void cmdDispatch(CommandBufferCommon* commandBuffer, uint32_t x, uint32_t y, uint32_t z) {}
-
-void cmdBarrier(CommandBufferCommon* commandBuffer, std::span<const GlobalBarrier> globalBarriers,
-                std::span<const BufferBarrier> bufferBarriers, std::span<const TextureBarrier> textureBarriers)
-{}
-
-void cmdCopyBuffer(CommandBufferCommon* commandBuffer, BufferCommon* destination, uint64_t destinationOffset,
-                   BufferCommon* source, uint64_t sourceOffset, uint64_t size)
-{}
-
-void cmdBeginLabel(CommandBufferCommon* commandBuffer, const char* name, const float* color) {}
-
-void cmdEndLabel(CommandBufferCommon* commandBuffer) {}
-
-void cmdInsertLabel(CommandBufferCommon* commandBuffer, const char* name, const float* color) {}
 
 void cmdResolveTexture(CommandBufferCommon* commandBuffer, TextureCommon* destination, uint32_t destinationMip,
                        uint32_t destinationLayer, TextureCommon* source, uint32_t sourceLayer)
@@ -223,11 +160,6 @@ void cmdCopyTexture(CommandBufferCommon* commandBuffer, const TextureLocation& d
 void cmdCopyBufferTexture(CommandBufferCommon* commandBuffer, bool toTexture, const TextureLocation& texture,
                           const BufferLocation& buffer, uint32_t width, uint32_t height, uint32_t depth)
 {}
-
-Result<void> submit(CommandQueueCommon* queue, const SubmitDesc& desc)
-{
-    return Status::Unsupported;
-}
 
 Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* device, const SwapchainDesc& desc)
 {

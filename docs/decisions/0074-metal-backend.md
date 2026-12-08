@@ -124,6 +124,34 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     constant, raw and structured buffers, read-only or not. Typed buffers
     need texture buffer views and come with textures; until then the
     entry is cleared and an error is logged.
+- **2026-12-08, command buffers, semaphores, submit**
+  (`MetalCommandBuffer.mm`, `MetalSemaphore.mm`):
+  - A command buffer owns an `MTL4CommandAllocator`, a reusable
+    `MTL4CommandBuffer` and a three-entry `MTL4ArgumentTable`: push
+    constants at 0, the root constant buffer at 1, the heap addresses at 2
+    (set at `begin()`). Everything outside render passes goes to one
+    compute encoder, opened on demand (copies included).
+  - Push constants: Metal 4 has no inline data, so `pushConstants` fills a
+    128-byte shadow, copied into a 256-byte-aligned slot of a shared ring
+    when a draw or dispatch needs it (`flushPushConstants`). The ring's
+    64 KiB chunks join the residency set and are kept across `reset()`.
+  - Barriers: Metal 4 orders stages, not resources, and has no layouts, so
+    each global, buffer or texture barrier becomes a stage barrier (sync
+    scopes mapped to vertex, fragment, dispatch and blit stages). With a
+    compute encoder open it is a queue-stage barrier (earlier encoders)
+    plus an encoder-stage barrier (this one); otherwise it waits, merged,
+    for the next encoder of the kind that needs it. Writes before the
+    barrier get device visibility.
+  - Submit: ADR 0049's boundary is the queue's event, signalled and then
+    waited on before anything else, so a submit starts after all earlier
+    work. Then semaphore waits, one `commit` of every command buffer (as
+    split passes need), and semaphore signals. Any command buffer error
+    reported by the commit feedback marks the device lost.
+  - Semaphores are `MTLSharedEvent`s. `waitSemaphores` checks the values,
+    then waits on a dispatch semaphore that an event listener signals as
+    each event reaches its value (Metal waits on one event at a time).
+  - Not yet: render passes, draws, dispatches (they need pipelines), texture
+    copies, queries.
 
 ## Testing
 

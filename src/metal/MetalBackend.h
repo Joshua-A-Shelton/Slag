@@ -40,6 +40,8 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     // on D3D12 and Vulkan.
     id<MTLResidencySet> residencySet = nil;
     std::mutex residencyLock; // the set isn't thread-safe; create/destroy are (ADR 0068)
+    // Wakes waitSemaphores when a semaphore reaches a value.
+    MTLSharedEventListener* eventListener = nil;
 };
 
 // Adds or removes a memory block's heap or a dedicated resource, and commits.
@@ -63,9 +65,56 @@ struct BufferImpl : BufferCommon
 struct CommandQueueImpl : CommandQueueCommon
 {
     id<MTL4CommandQueue> queue = nil;
-    // Signalled by queueWaitIdle; MTL4CommandQueue has no wait of its own.
+    // Signalled by queueWaitIdle and at each submit's start (ADR 0049);
+    // MTL4CommandQueue has no wait of its own.
     id<MTLSharedEvent> idleEvent = nil;
     uint64_t idleValue = 0;
+    // Reused for every commit: its feedback handler reports a lost device.
+    MTL4CommitOptions* commitOptions = nil;
+    // The command buffers of one submit (bridged, unretained), kept across
+    // submits so they don't allocate after warm-up.
+    Vector<void*> commitList;
+};
+
+// Metal stages a barrier waits for or blocks, per encoder kind.
+struct PendingBarrier
+{
+    MTLStages before = 0;
+    MTLStages after = 0;
+    MTL4VisibilityOptions visibility = MTL4VisibilityOptionNone;
+};
+
+struct CommandBufferImpl : CommandBufferCommon
+{
+    id<MTL4CommandAllocator> allocator = nil;
+    id<MTL4CommandBuffer> commandBuffer = nil;
+    // buffer(0) push constants, buffer(1) root constant buffer, buffer(2)
+    // heap addresses (ADR 0073). Encoders snapshot it at each draw or
+    // dispatch, so one table serves the whole recording.
+    id<MTL4ArgumentTable> arguments = nil;
+    id<MTL4ComputeCommandEncoder> computeEncoder = nil; // open, or nil
+    // Barriers recorded while no encoder of that kind was open, applied
+    // when the next one opens.
+    PendingBarrier pendingCompute;
+    PendingBarrier pendingRender;
+    // Push constants (ADR 0003): Metal 4 has no inline data, so they are
+    // copied into a ring of shared chunks when a draw or dispatch needs
+    // them. Chunks are kept across reset().
+    uint8_t pushData[128] = {};
+    bool pushDirty = false;
+    Vector<void*> pushChunks; // id<MTLBuffer>, bridged and retained
+    size_t pushChunk = 0;
+    uint64_t pushOffset = 0;
+};
+
+// The open compute encoder (blit commands included), opened if needed.
+id<MTL4ComputeCommandEncoder> computeEncoder(CommandBufferImpl& commandBuffer);
+// Copies changed push constants and binds them; before each draw or dispatch.
+Status flushPushConstants(CommandBufferImpl& commandBuffer);
+
+struct SemaphoreImpl : SemaphoreCommon
+{
+    id<MTLSharedEvent> event = nil;
 };
 
 } // namespace slag::metal

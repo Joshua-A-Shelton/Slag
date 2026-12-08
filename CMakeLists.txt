@@ -193,10 +193,12 @@ if(SLAG_BACKEND_METAL)
     set(_slag_metal_sources
         src/metal/MetalBackend.mm
         src/metal/MetalBuffer.mm
+        src/metal/MetalCommandBuffer.mm
         src/metal/MetalDescriptors.mm
         src/metal/MetalDevice.mm
         src/metal/MetalInstance.mm
-        src/metal/MetalNotImplemented.mm)
+        src/metal/MetalNotImplemented.mm
+        src/metal/MetalSemaphore.mm)
     target_sources(slag PRIVATE ${_slag_metal_sources})
     # ARC manages the Objective-C objects; Slag's own allocations still go
     # through AllocatorCallbacks (ADR 0066).

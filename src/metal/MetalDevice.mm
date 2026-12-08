@@ -83,6 +83,8 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
         [device.residencySet commit];
         [device.residencySet requestResidency];
 
+        device.eventListener = [[MTLSharedEventListener alloc] init];
+
         // Queues (ADRs 0009, 0054). Every Metal queue runs any kind of work, so
         // each Slag queue gets its own; nothing is shared or locked.
         const uint32_t requested[3] = {desc.graphicsQueueCount, desc.computeQueueCount, desc.copyQueueCount};
@@ -100,6 +102,17 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
                 queue->device = &device;
                 queue->functions = device.functions;
                 queue->type = static_cast<CommandQueueType>(type);
+                queue->commitList = Vector<void*>(&instance.allocator);
+                // Any command buffer error stops the device, as D3D12 device
+                // removal does (ADR 0054).
+                GraphicsDeviceImpl* owner = &device;
+                queue->commitOptions = [MTL4CommitOptions new];
+                [queue->commitOptions addFeedbackHandler:^(id<MTL4CommitFeedback> feedback) {
+                  if (feedback.error)
+                  {
+                      reportDeviceLost(owner);
+                  }
+                }];
                 MTL4CommandQueueDescriptor* queueDesc = [MTL4CommandQueueDescriptor new];
                 queueDesc.label = [NSString stringWithFormat:@"slag %s queue %u", queueNames[type], i];
                 queue->queue = [device.device newMTL4CommandQueueWithDescriptor:queueDesc error:&error];
@@ -130,6 +143,7 @@ void shutdownDevice(GraphicsDeviceCommon* common)
     device.samplerHeap = nil;
     device.resourceHeap = nil;
     device.residencySet = nil;
+    device.eventListener = nil;
 }
 
 MemoryBudget memoryBudget(const GraphicsDeviceCommon* common)
