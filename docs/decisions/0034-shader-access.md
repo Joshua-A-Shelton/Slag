@@ -134,6 +134,9 @@ path a shader has to buffer data:
 
 Every value must come from the offset D3D12's rules give it. Expected
 offsets come from the HLSL packing rules, not from Slang's reflection.
+`tests/backend/GenerateBufferLayoutTests.py` writes the shaders and the
+offset table. Run it by hand after changing the groups; it reports where
+Slang's reflection disagrees.
 spirv-val now runs with `--scalar-block-layout`, which `-fvk-use-dx-layout`
 needs.
 

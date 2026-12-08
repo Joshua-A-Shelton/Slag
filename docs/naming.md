@@ -369,6 +369,10 @@ sources: `src/d3d12/D3D12*.cpp`, `src/vulkan/Vk*.cpp`; shared code in
 `src/common/`. CMake target `slag`,
 alias `slag::slag`.
 
+Test generator: `tests/backend/GenerateBufferLayoutTests.py` writes the
+buffer layout test shaders and `BufferLayoutTables.h` (ADR 0034). It's run by
+hand, never by the build.
+
 ## Version macros (`slag/Version.h`, generated)
 
 `SLAG_VERSION_MAJOR`, `SLAG_VERSION_MINOR`, `SLAG_VERSION_PATCH`,
