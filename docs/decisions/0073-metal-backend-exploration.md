@@ -87,7 +87,15 @@ root constant buffer at `register(b1)`, and get 128 bytes of push constants
     `T(ResourceDescriptorHeap[slot])` / `SamplerDescriptorHeap[slot]`;
     SPIR-V passes `spirv-val`; Metal casts the heap address to a pointer to
     entry structs (one heap address for every resource kind, instead of a
-    table per kind). That cast hasn't run on a Metal device yet.
+    table per kind).
+  - Verified 2026-12-07 on hosted `macos-15` and `macos-26` runners (Apple
+    Paravirtual device): a compute shader importing the draft module
+    sampled a texture (slot through `nonUniform`) with a sampler, read a
+    `ByteAddressBuffer` and a `StructuredBuffer<float>`, and wrote a
+    `RWByteAddressBuffer`, all through `heapResource` / `heapSampler`, with
+    correct results. Unchecked: whether DXC keeps the non-uniform flag when
+    `NonUniformResourceIndex` is returned from `nonUniform` (the HLSL
+    applies it inside the function).
   - On Metal, `buffer(0)` holds the push constants, `buffer(1)` the root
     constant buffer (`b1`), `buffer(2)` the two heap addresses.
   - `nonUniform(slot)`: `NonUniformResourceIndex` on D3D12 and Vulkan, the
