@@ -298,6 +298,8 @@ Result<void> resetCommandBuffer(CommandBufferCommon* object)
     commandBuffer->encoderPipeline = nullptr;
     commandBuffer->blendConstantSet = false;
     commandBuffer->stencilReference = 0;
+    commandBuffer->depthBounds[0] = 0.0f;
+    commandBuffer->depthBounds[1] = 1.0f;
     commandBuffer->indexAddress = 0;
     commandBuffer->indexLength = 0;
     commandBuffer->pendingCompute = {};

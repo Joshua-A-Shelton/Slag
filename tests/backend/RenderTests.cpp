@@ -657,6 +657,123 @@ void testLayeredClears(slag::Backend backend)
     test.checkNoErrors();
 }
 
+// The depth bounds test (ADR 0040) compares the depth already stored at the
+// pixel, not the fragment's: depth is cleared to 0.2 and triangles are drawn
+// at 0.5. Bounds [0.6, 1] drop triangle 0; [0.1, 0.3] keep triangle 1 (a
+// test of the fragment's depth would drop it). A pipeline without the test
+// ignores the bounds.
+void testDepthBounds(slag::Backend backend)
+{
+    TestInstance test(backend);
+    slag::GraphicsDevice* device = test.firstDevice();
+    REQUIRE(device);
+    REQUIRE(static_cast<bool>(device->initialize({})));
+    if (!device->capabilities().depthBounds)
+    {
+        MESSAGE("no depth bounds test on this device");
+        device->shutdown();
+        return;
+    }
+    {
+        TriangleScene scene(device);
+        const slag::VertexAttribute attributes[] = {
+            {.location = 0, .format = slag::PixelFormat::R32G32Float, .slot = 0, .offset = 0},
+            {.location = 1, .format = slag::PixelFormat::R32G32B32A32Float, .slot = 0, .offset = 8}};
+        const slag::VertexStepRate slots[] = {slag::VertexStepRate::PerVertex};
+        const slag::PixelFormat colorFormats[] = {slag::PixelFormat::R8G8B8A8Unorm};
+        auto pipeline = [&](bool boundsTest) {
+            return device
+                ->createGraphicsPipeline(
+                    {.vertex = {.binaries = scene.vertexShader.binaries, .entryPoint = "vertexMain"},
+                     .pixel = {.binaries = scene.pixelShader.binaries, .entryPoint = "pixelMain"},
+                     .vertexInput = {.attributes = attributes, .slots = slots},
+                     .depthStencil = {.depthTest = true,
+                                      .depthCompareOp = slag::CompareOp::Always,
+                                      .depthBoundsTest = boundsTest},
+                     .colorFormats = colorFormats,
+                     .depthStencilFormat = slag::PixelFormat::D32Float})
+                .value();
+        };
+        slag::Pipeline* bounded = pipeline(true);
+        slag::Pipeline* unbounded = pipeline(false);
+        REQUIRE(bounded);
+        REQUIRE(unbounded);
+        constexpr uint32_t size = 64;
+        for (bool withTest : {true, false})
+        {
+            CAPTURE(withTest);
+            slag::Texture* target = renderTarget(device, size, 1);
+            slag::Texture* depth = device
+                                       ->createTexture2D({.format = slag::PixelFormat::D32Float,
+                                                          .width = size,
+                                                          .height = size,
+                                                          .usage = slag::TextureUsage::DepthStencil})
+                                       .value();
+            REQUIRE(depth);
+            slag::AttachmentView* view = device->createAttachmentView({.texture = target}).value();
+            slag::AttachmentView* depthView = device->createAttachmentView({.texture = depth}).value();
+            slag::CopyFootprint footprint = device->copyFootprint(target, 0);
+            slag::Buffer* readback =
+                device
+                    ->createBuffer(
+                        {.size = footprint.size, .placement = slag::Placement::automatic(slag::MemoryKind::Readback)})
+                    .value();
+            REQUIRE((view && depthView && readback));
+
+            slag::CommandBuffer* commandBuffer =
+                device->createCommandBuffer({.queueType = slag::CommandQueueType::Graphics}).value();
+            REQUIRE(static_cast<bool>(commandBuffer->begin()));
+            const slag::TextureBarrier toTargets[] = {
+                transition(target, slag::TextureLayout::Undefined, slag::TextureLayout::RenderTarget),
+                {.syncBefore = slag::BarrierSync::None,
+                 .syncAfter = slag::BarrierSync::DepthStencil,
+                 .accessAfter = slag::BarrierAccess::DepthStencilWrite,
+                 .layoutBefore = slag::TextureLayout::Undefined,
+                 .layoutAfter = slag::TextureLayout::DepthStencilWrite,
+                 .texture = depth}};
+            commandBuffer->barrier({}, {}, toTargets);
+            const slag::ColorAttachment color = {
+                .view = view, .loadOp = slag::LoadOp::Clear, .clearValue = {.color = {0.0f, 0.0f, 1.0f, 1.0f}}};
+            const slag::DepthStencilAttachment depthAttachment = {
+                .view = depthView, .depthLoadOp = slag::LoadOp::Clear, .clearValue = {.depth = 0.2f}};
+            commandBuffer->beginRendering(
+                {.colorAttachments = {&color, 1}, .depthStencilAttachment = &depthAttachment});
+            slag::Pipeline* used = withTest ? bounded : unbounded;
+            commandBuffer->setDepthBounds(0.6f, 1.0f);
+            scene.draw(commandBuffer, used, 0);
+            commandBuffer->setDepthBounds(0.1f, 0.3f);
+            scene.draw(commandBuffer, used, 1);
+            commandBuffer->endRendering();
+            slag::TextureBarrier toCopy =
+                transition(target, slag::TextureLayout::RenderTarget, slag::TextureLayout::CopySource);
+            commandBuffer->barrier({}, {}, {&toCopy, 1});
+            commandBuffer->copyTextureToBuffer({readback, 0, footprint.rowPitch}, {.texture = target}, size, size);
+            REQUIRE(static_cast<bool>(commandBuffer->end()));
+            submitAndWait(device, commandBuffer);
+
+            const auto* pixels = static_cast<const uint8_t*>(readback->mappedData());
+            auto at = [&](uint32_t x, uint32_t y) {
+                return pixels + y * footprint.rowPitch + x * 4;
+            };
+            CHECK(at(8, 8)[0] == (withTest ? 0 : 255)); // triangle 0: dropped only by the test
+            CHECK(at(8, 8)[2] == (withTest ? 255 : 0));
+            CHECK(at(56, 56)[1] == 255); // triangle 1: stored depth inside its bounds
+            CHECK(at(56, 8)[2] == 255);  // cleared
+
+            device->destroy(commandBuffer);
+            device->destroy(readback);
+            device->destroy(depthView);
+            device->destroy(view);
+            device->destroy(depth);
+            device->destroy(target);
+        }
+        device->destroy(unbounded);
+        device->destroy(bounded);
+    }
+    device->shutdown();
+    test.checkNoErrors();
+}
+
 // Occlusion queries count exactly the samples drawn (ADR 0051): one around
 // triangle 0, an empty one, and one around both triangles, checked against
 // the pixels in the image.
@@ -1097,5 +1214,26 @@ TEST_CASE("Metal: multi-layer passes clear 3D slices and array layers")
 TEST_CASE("Metal: occlusion queries count the samples drawn")
 {
     testOcclusion(slag::Backend::Metal);
+}
+#endif
+
+#ifdef SLAG_BACKEND_VULKAN
+TEST_CASE("Vulkan: the depth bounds test compares the stored depth")
+{
+    testDepthBounds(slag::Backend::Vulkan);
+}
+#endif
+
+#ifdef SLAG_BACKEND_D3D12
+TEST_CASE("D3D12: the depth bounds test compares the stored depth")
+{
+    testDepthBounds(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: the depth bounds test compares the stored depth")
+{
+    testDepthBounds(slag::Backend::Metal);
 }
 #endif

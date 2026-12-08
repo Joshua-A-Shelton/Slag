@@ -303,8 +303,13 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   - Indirect draws: one Metal call each (`multiDrawIndirect` is false).
   - `resolveTexture` is a render pass with no draws (see Decision);
     `BarrierSync::Resolve` maps to the fragment stage.
-  - Not yet: depth bounds (Metal has a depth bounds test on Apple10;
-    `depthBounds` stays false until it is wired up).
+  - Depth bounds (added later the same day): `depthBounds` is true on
+    Apple10. Metal's test is render encoder state with no enable,
+    `setDepthTestMinBound:maxBound:`, off at [0, 1]; each draw sets the
+    recorded bounds if its pipeline has the test and [0, 1] if not, only
+    when they change. Bounds persist across passes as on D3D12. A new test,
+    "the depth bounds test compares the stored depth", runs on every
+    backend: Apple documents the stored depth but doesn't say so outright.
   - To check on a Mac: layered rendering into 3D textures from a depth
     plane above 0; texture views of the same format without
     `PixelFormatView` usage.

@@ -69,7 +69,11 @@ void startEncoder(CommandBufferImpl& commandBuffer, id<MTL4RenderCommandEncoder>
         [encoder setBlendColorRed:c[0] green:c[1] blue:c[2] alpha:c[3]];
     }
     [encoder setStencilReferenceValue:commandBuffer.stencilReference];
+    commandBuffer.encoderDepthBounds[0] = 0.0f;
+    commandBuffer.encoderDepthBounds[1] = 1.0f;
 }
+
+constexpr float fullDepthRange[2] = {0.0f, 1.0f};
 
 // The render encoder, with the bound pipeline and push constants set.
 id<MTL4RenderCommandEncoder> prepareDraw(CommandBufferImpl& commandBuffer)
@@ -90,6 +94,15 @@ id<MTL4RenderCommandEncoder> prepareDraw(CommandBufferImpl& commandBuffer)
                    slopeScale:pipeline->depthBiasSlopeScale
                         clamp:pipeline->depthBiasClamp];
         commandBuffer.encoderPipeline = pipeline;
+    }
+    // The depth bounds test (Apple10): encoder state that is off at [0, 1],
+    // so pipelines without the test get those bounds (ADR 0074).
+    const float* bounds = pipeline->depthBoundsTest ? commandBuffer.depthBounds : fullDepthRange;
+    if (bounds[0] != commandBuffer.encoderDepthBounds[0] || bounds[1] != commandBuffer.encoderDepthBounds[1])
+    {
+        [encoder setDepthTestMinBound:bounds[0] maxBound:bounds[1]];
+        commandBuffer.encoderDepthBounds[0] = bounds[0];
+        commandBuffer.encoderDepthBounds[1] = bounds[1];
     }
     if (flushPushConstants(commandBuffer) != Status::Ok)
     {
@@ -245,9 +258,14 @@ void cmdSetStencilReference(CommandBufferCommon* object, uint8_t reference)
     }
 }
 
-// GraphicsDeviceCapabilities::depthBounds is false on Metal for now, so
-// validation keeps this from being called.
-void cmdSetDepthBounds(CommandBufferCommon*, float, float) {}
+// Kept, like D3D12's, across render passes; set on the encoder by the next
+// draw whose pipeline has the test.
+void cmdSetDepthBounds(CommandBufferCommon* object, float minDepth, float maxDepth)
+{
+    auto& commandBuffer = *static_cast<CommandBufferImpl*>(object);
+    commandBuffer.depthBounds[0] = minDepth;
+    commandBuffer.depthBounds[1] = maxDepth;
+}
 
 void cmdDraw(CommandBufferCommon* object, uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
              uint32_t firstInstance)

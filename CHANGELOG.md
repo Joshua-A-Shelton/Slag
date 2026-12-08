@@ -6,6 +6,8 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- Metal depth bounds test on Apple10 GPUs, and a backend test that the
+  test compares the stored depth on every backend (ADRs 0040, 0074).
 - Metal defragmentation: moved resources keep their pointers and contents
   (ADRs 0062, 0074).
 - `slag/native/Metal.h`: `slag::metal::native(object)` for every Metal

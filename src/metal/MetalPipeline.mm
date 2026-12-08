@@ -435,6 +435,7 @@ Result<PipelineCommon*> createGraphicsPipeline(GraphicsDeviceCommon* common, con
         }
         depthStencilDesc.label = label(desc.debugName);
         pipeline->depthStencil = [device.device newDepthStencilStateWithDescriptor:depthStencilDesc];
+        pipeline->depthBoundsTest = state.depthBoundsTest;
         if (!pipeline->depthStencil)
         {
             device.instance->allocator.destroy(pipeline);

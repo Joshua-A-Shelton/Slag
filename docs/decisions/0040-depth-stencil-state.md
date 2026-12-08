@@ -20,6 +20,10 @@ Maps directly to `D3D12_DEPTH_STENCIL_DESC2` and Vulkan
 
 ## Notes
 
+- The depth bounds test compares the depth already stored at the pixel,
+  not the fragment's, on every backend; a backend test checks it. Metal
+  (ADR 0074) has it on Apple10 as encoder state with no enable, so a
+  pipeline without the test draws with bounds [0, 1].
 - Reversed-Z needs nothing special (0–1 depth range on both).
 - The depth attachment format is part of pipeline creation (render target
   formats item).

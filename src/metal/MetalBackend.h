@@ -107,6 +107,7 @@ struct PipelineImpl : PipelineCommon
     float depthBias = 0.0f;
     float depthBiasSlopeScale = 0.0f;
     float depthBiasClamp = 0.0f;
+    bool depthBoundsTest = false; // Metal has no enable: draws without it get bounds [0, 1]
 };
 
 // Adds or removes a memory block's heap or a dedicated resource, and commits.
@@ -168,6 +169,10 @@ struct CommandBufferImpl : CommandBufferCommon
     float blendConstant[4] = {};
     bool blendConstantSet = false;
     uint32_t stencilReference = 0;
+    // setDepthBounds' values, and those set on the open render encoder,
+    // which starts with the test off ([0, 1]).
+    float depthBounds[2] = {0.0f, 1.0f};
+    float encoderDepthBounds[2] = {0.0f, 1.0f};
     // The index buffer goes with each indexed draw in Metal 4.
     uint64_t indexAddress = 0;
     uint64_t indexLength = 0;
