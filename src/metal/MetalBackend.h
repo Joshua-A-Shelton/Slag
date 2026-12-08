@@ -8,6 +8,8 @@
 
 #import <Metal/Metal.h>
 
+#include <mutex>
+
 namespace slag {
 
 const BackendInfo* slagBackend_metal();
@@ -37,6 +39,25 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     // this one set, attached to every queue, so all of them stay resident as
     // on D3D12 and Vulkan.
     id<MTLResidencySet> residencySet = nil;
+    std::mutex residencyLock; // the set isn't thread-safe; create/destroy are (ADR 0068)
+};
+
+// Adds or removes a memory block's heap or a dedicated resource, and commits.
+void addResidency(GraphicsDeviceImpl& device, id<MTLAllocation> allocation);
+void removeResidency(GraphicsDeviceImpl& device, id<MTLAllocation> allocation);
+
+// Storage and CPU cache modes for a memory kind; hazard tracking is off, as
+// Metal 4 never tracks hazards.
+MTLResourceOptions resourceOptions(MemoryKind kind);
+
+struct MemoryBlockImpl : MemoryBlockCommon
+{
+    id<MTLHeap> heap = nil; // a placement heap
+};
+
+struct BufferImpl : BufferCommon
+{
+    id<MTLBuffer> buffer = nil; // placed in a block's heap, or its own allocation
 };
 
 struct CommandQueueImpl : CommandQueueCommon

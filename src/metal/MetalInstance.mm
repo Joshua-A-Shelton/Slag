@@ -54,6 +54,9 @@ void fillCapabilities(id<MTLDevice> device, GraphicsDeviceCapabilities& capabili
     // implements it (ADR 0015: never silently emulated).
     capabilities.unifiedMemory = device.hasUnifiedMemory;
     capabilities.maxBufferSize = device.maxBufferLength;
+    // All memory is GPU memory the CPU can write (as Vulkan decides for
+    // integrated GPUs).
+    capabilities.gpuUploadMemory = device.hasUnifiedMemory;
 }
 
 void destroyImpl(InstanceImpl* instance)

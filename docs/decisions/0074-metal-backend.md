@@ -105,6 +105,25 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     come from command buffer feedback at submit). Unchecked: the sampler
     count limit for argument buffers, against `samplerHeapSize`'s default
     of 2048.
+- **2026-12-08, memory blocks and buffers** (`src/metal/MetalBuffer.mm`,
+  `MetalDescriptors.mm`):
+  - Memory kinds on unified memory: `GpuOnly` is private storage; `Upload`
+    and `GpuUpload` are shared, write-combined; `Readback` is shared,
+    cached. Hazard tracking is off. `gpuUploadMemory` is true, as Vulkan
+    decides for integrated GPUs.
+  - A memory block is a placement `MTLHeap` with its kind's options; a
+    placed buffer comes from `newBufferWithLength:options:offset:`.
+    Placement alignment is at least 64 KiB, D3D12's, as on Vulkan; sizes
+    come from `heapBufferSizeAndAlignWithLength:options:`.
+  - Residency: memory blocks and buffers with their own allocation join
+    the device's residency set at creation and leave it when destroyed,
+    each followed by a commit. The set isn't thread-safe, so a residency
+    lock guards it (added to ADR 0068's list). Placed buffers are resident
+    through their heap.
+  - Buffer descriptors: the entry is the GPU address (offset included) for
+    constant, raw and structured buffers, read-only or not. Typed buffers
+    need texture buffer views and come with textures; until then the
+    entry is cleared and an error is logged.
 
 ## Testing
 

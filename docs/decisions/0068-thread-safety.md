@@ -41,6 +41,9 @@ Callbacks may be invoked from any thread, concurrently: the debug callback
 - Pipeline creation: the pipeline cache index.
 - Submit/present, only when queues share a `VkQueue`: the shared-queue lock
   (ADR 0009).
+- Metal only: memory block and buffer (later texture) create/destroy take
+  the device's residency lock around its residency set, which isn't
+  thread-safe (ADR 0074).
 - Attachment view create/destroy: the device's view-list lock, which keeps
   each texture's views for defragmentation to rebuild (ADR 0062).
 - Validation builds only: descriptor-slot tracking. Slot records are

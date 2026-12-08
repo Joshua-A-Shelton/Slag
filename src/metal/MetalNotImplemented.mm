@@ -128,8 +128,6 @@ Result<PipelineCommon*> createComputePipeline(GraphicsDeviceCommon* device, cons
 
 void destroyPipeline(GraphicsDeviceCommon* device, PipelineCommon* pipeline) {}
 
-void writeBufferDescriptor(GraphicsDeviceCommon* device, uint32_t index, const BufferDescriptorInfo& info) {}
-
 void writeTextureDescriptor(GraphicsDeviceCommon* device, uint32_t index, const TextureDescriptorInfo& info) {}
 
 void writeSamplerDescriptor(GraphicsDeviceCommon* device, uint32_t index, const SamplerDescriptor& descriptor) {}
