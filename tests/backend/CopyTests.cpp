@@ -325,3 +325,10 @@ TEST_CASE("D3D12: every texture type round-trips buffer -> texture -> texture ->
     testRoundTrips(slag::Backend::D3D12);
 }
 #endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: every texture type round-trips buffer -> texture -> texture -> buffer")
+{
+    testRoundTrips(slag::Backend::Metal);
+}
+#endif

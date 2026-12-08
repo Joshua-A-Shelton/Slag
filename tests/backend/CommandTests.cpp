@@ -239,3 +239,14 @@ TEST_CASE("D3D12: compute, copy and graphics queues chained by semaphores")
     testQueueChain(slag::Backend::D3D12);
 }
 #endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: copy a buffer on each queue type and read it back")
+{
+    testCopyOnEachQueue(slag::Backend::Metal);
+}
+TEST_CASE("Metal: compute, copy and graphics queues chained by semaphores")
+{
+    testQueueChain(slag::Backend::Metal);
+}
+#endif

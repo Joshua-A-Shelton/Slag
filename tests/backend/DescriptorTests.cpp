@@ -578,6 +578,13 @@ TEST_CASE("D3D12: the root constant buffer slot")
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: the root constant buffer slot")
+{
+    testRootConstantBuffer(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: matrices in heap and root constant buffers")
 {
@@ -606,6 +613,13 @@ TEST_CASE("D3D12: every descriptor kind reads and writes through the heaps")
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: every descriptor kind reads and writes through the heaps")
+{
+    testDescriptorKinds(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_VALIDATION
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: destroying a resource still in slots is reported once")
@@ -618,6 +632,13 @@ TEST_CASE("Vulkan: destroying a resource still in slots is reported once")
 TEST_CASE("D3D12: slots of destroyed and cleared resources read as poison")
 {
     testReleasedSlots(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: destroying a resource still in slots is reported once")
+{
+    testReleasedSlots(slag::Backend::Metal);
 }
 #endif
 #endif

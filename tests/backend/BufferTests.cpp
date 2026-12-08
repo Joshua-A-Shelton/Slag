@@ -77,3 +77,10 @@ TEST_CASE("D3D12: buffers in each memory kind")
     testBufferKinds(slag::Backend::D3D12);
 }
 #endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: buffers in each memory kind")
+{
+    testBufferKinds(slag::Backend::Metal);
+}
+#endif

@@ -6,6 +6,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- Backend tests are registered for Metal where the backend supports them,
+  and a new test clears ranges of 3D slices and array layers on every
+  backend (ADR 0074).
 - Metal 4 backend scaffold for 2.0, on the `metal` branch (ADR 0074):
   `Backend::Metal`, `ShaderFormat::Metallib`, `WindowKind::MetalLayer`,
   `MetalOptions`, and `SLAG_BACKEND_METAL`. It lists devices; nothing else

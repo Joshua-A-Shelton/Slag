@@ -222,3 +222,14 @@ TEST_CASE("D3D12: DeferredDestroyer destroys objects once their values are reach
     testDeferredDestroyer(slag::Backend::D3D12);
 }
 #endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: DescriptorAllocator hands out and recycles slots")
+{
+    testDescriptorAllocator(slag::Backend::Metal);
+}
+TEST_CASE("Metal: DeferredDestroyer destroys objects once their values are reached")
+{
+    testDeferredDestroyer(slag::Backend::Metal);
+}
+#endif

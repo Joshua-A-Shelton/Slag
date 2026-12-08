@@ -253,6 +253,13 @@ TEST_CASE("D3D12: automatic placement sub-allocates without overlap")
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: automatic placement sub-allocates without overlap")
+{
+    testSubAllocation(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: placed buffers in Upload, GpuOnly, and Readback memory blocks")
 {
@@ -264,6 +271,13 @@ TEST_CASE("Vulkan: placed buffers in Upload, GpuOnly, and Readback memory blocks
 TEST_CASE("D3D12: placed buffers in Upload, GpuOnly, and Readback memory blocks")
 {
     testPlacedBuffers(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: placed buffers in Upload, GpuOnly, and Readback memory blocks")
+{
+    testPlacedBuffers(slag::Backend::Metal);
 }
 #endif
 
@@ -279,6 +293,13 @@ TEST_CASE("Vulkan: memory block validation")
 TEST_CASE("D3D12: memory block validation")
 {
     testBlockValidation(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: memory block validation")
+{
+    testBlockValidation(slag::Backend::Metal);
 }
 #endif
 #endif

@@ -849,3 +849,26 @@ TEST_CASE("D3D12: render graph - usage errors fail compile")
     testErrors(slag::Backend::D3D12);
 }
 #endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: render graph - a render target handed to the copy queue")
+{
+    testHandoff(slag::Backend::Metal);
+}
+TEST_CASE("Metal: render graph - transients share memory in one submit")
+{
+    testAliasing(slag::Backend::Metal);
+}
+TEST_CASE("Metal: render graph - three queues, frames in flight, recorded on threads")
+{
+    testQueuesAndThreads(slag::Backend::Metal);
+}
+TEST_CASE("Metal: render graph - mips, faces, layers, and slices")
+{
+    testSubresources(slag::Backend::Metal);
+}
+TEST_CASE("Metal: render graph - usage errors fail compile")
+{
+    testErrors(slag::Backend::Metal);
+}
+#endif

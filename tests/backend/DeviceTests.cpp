@@ -142,6 +142,27 @@ TEST_CASE("D3D12: validation reports a semaphore value that doesn't increase")
 #endif
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: initialize gives the requested queues and shutdown undoes it")
+{
+    testInitializeAndShutdown(slag::Backend::Metal);
+}
+TEST_CASE("Metal: more queues than the hardware has share hardware queues")
+{
+    testSharedQueues(slag::Backend::Metal);
+}
+TEST_CASE("Metal: semaphores signal from the CPU and wait with timeouts")
+{
+    testSemaphores(slag::Backend::Metal);
+}
+#ifdef SLAG_VALIDATION
+TEST_CASE("Metal: validation reports a semaphore value that doesn't increase")
+{
+    testSemaphoreValidation(slag::Backend::Metal);
+}
+#endif
+#endif
+
 namespace {
 
 void testCapabilitiesAndBudget(slag::Backend backend)
@@ -199,5 +220,12 @@ TEST_CASE("Vulkan: capabilities and memory budget")
 TEST_CASE("D3D12: capabilities and memory budget")
 {
     testCapabilitiesAndBudget(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: capabilities and memory budget")
+{
+    testCapabilitiesAndBudget(slag::Backend::Metal);
 }
 #endif

@@ -548,6 +548,115 @@ void testSplitPass(slag::Backend backend)
     test.checkNoErrors();
 }
 
+// Multi-layer render passes (ADR 0021): a pass over all four layers clears
+// them red, then a pass over layers 1 and 2 clears those green. Covers depth
+// slices of a 3D texture (D3D12 FirstWSlice, Vulkan 2D-array-compatible
+// views, Metal depthPlane) and array layers (Metal texture views).
+void testLayeredClears(slag::Backend backend)
+{
+    TestInstance test(backend);
+    slag::GraphicsDevice* device = test.firstDevice();
+    REQUIRE(device);
+    REQUIRE(static_cast<bool>(device->initialize({})));
+    constexpr uint32_t size = 8;
+    constexpr uint32_t layers = 4;
+    for (bool volume : {true, false})
+    {
+        CAPTURE(volume);
+        slag::Texture* target = volume ? device
+                                             ->createTexture3D({.format = slag::PixelFormat::R8G8B8A8Unorm,
+                                                                .width = size,
+                                                                .height = size,
+                                                                .depth = layers,
+                                                                .usage = slag::TextureUsage::RenderTarget})
+                                             .value()
+                                       : device
+                                             ->createTexture2DArray({.format = slag::PixelFormat::R8G8B8A8Unorm,
+                                                                     .width = size,
+                                                                     .height = size,
+                                                                     .layerCount = layers,
+                                                                     .usage = slag::TextureUsage::RenderTarget})
+                                             .value();
+        REQUIRE(target);
+        slag::AttachmentView* all = device->createAttachmentView({.texture = target, .layerCount = layers}).value();
+        slag::AttachmentView* middle =
+            device->createAttachmentView({.texture = target, .baseLayer = 1, .layerCount = 2}).value();
+        const slag::CopyFootprint footprint = device->copyFootprint(target, 0);
+        const uint64_t layerSize = uint64_t(footprint.rowPitch) * footprint.rowCount;
+        slag::Buffer* readback =
+            device
+                ->createBuffer(
+                    {.size = layerSize * layers, .placement = slag::Placement::automatic(slag::MemoryKind::Readback)})
+                .value();
+        REQUIRE(all);
+        REQUIRE(middle);
+        REQUIRE(readback);
+
+        slag::CommandBuffer* commandBuffer =
+            device->createCommandBuffer({.queueType = slag::CommandQueueType::Graphics}).value();
+        REQUIRE(commandBuffer);
+        REQUIRE(static_cast<bool>(commandBuffer->begin()));
+        slag::TextureBarrier toTarget =
+            transition(target, slag::TextureLayout::Undefined, slag::TextureLayout::RenderTarget);
+        commandBuffer->barrier({}, {}, {&toTarget, 1});
+        const slag::ColorAttachment red = {
+            .view = all, .loadOp = slag::LoadOp::Clear, .clearValue = {.color = {1.0f, 0.0f, 0.0f, 1.0f}}};
+        commandBuffer->beginRendering({.colorAttachments = {&red, 1}});
+        commandBuffer->endRendering();
+        slag::TextureBarrier between =
+            transition(target, slag::TextureLayout::RenderTarget, slag::TextureLayout::RenderTarget);
+        commandBuffer->barrier({}, {}, {&between, 1});
+        const slag::ColorAttachment green = {
+            .view = middle, .loadOp = slag::LoadOp::Clear, .clearValue = {.color = {0.0f, 1.0f, 0.0f, 1.0f}}};
+        commandBuffer->beginRendering({.colorAttachments = {&green, 1}});
+        commandBuffer->endRendering();
+        slag::TextureBarrier toCopy =
+            transition(target, slag::TextureLayout::RenderTarget, slag::TextureLayout::CopySource);
+        commandBuffer->barrier({}, {}, {&toCopy, 1});
+        if (volume)
+        {
+            commandBuffer->copyTextureToBuffer({readback, 0, footprint.rowPitch}, {.texture = target}, size, size,
+                                               layers);
+        }
+        else
+        {
+            for (uint32_t layer = 0; layer < layers; ++layer)
+            {
+                commandBuffer->copyTextureToBuffer({readback, layer * layerSize, footprint.rowPitch},
+                                                   {.texture = target, .layer = layer}, size, size);
+            }
+        }
+        REQUIRE(static_cast<bool>(commandBuffer->end()));
+        submitAndWait(device, commandBuffer);
+
+        const auto* bytes = static_cast<const uint8_t*>(readback->mappedData());
+        for (uint32_t layer = 0; layer < layers; ++layer)
+        {
+            CAPTURE(layer);
+            const bool isGreen = layer == 1 || layer == 2;
+            for (uint32_t y : {0u, size - 1})
+            {
+                for (uint32_t x : {0u, size - 1})
+                {
+                    const uint8_t* p = bytes + layer * layerSize + y * footprint.rowPitch + x * 4;
+                    CHECK(p[0] == (isGreen ? 0 : 255));
+                    CHECK(p[1] == (isGreen ? 255 : 0));
+                    CHECK(p[2] == 0);
+                    CHECK(p[3] == 255);
+                }
+            }
+        }
+
+        device->destroy(commandBuffer);
+        device->destroy(readback);
+        device->destroy(middle);
+        device->destroy(all);
+        device->destroy(target);
+    }
+    device->shutdown();
+    test.checkNoErrors();
+}
+
 // Occlusion queries count exactly the samples drawn (ADR 0051): one around
 // triangle 0, an empty one, and one around both triangles, checked against
 // the pixels in the image.
@@ -856,6 +965,13 @@ TEST_CASE("D3D12: read-only depth with writable stencil")
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: read-only depth with writable stencil")
+{
+    testMixedDepthStencil(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: MSAA resolves with resolveTexture")
 {
@@ -877,6 +993,18 @@ TEST_CASE("D3D12: MSAA resolves with resolveTexture")
 TEST_CASE("D3D12: a render pass split across two command buffers")
 {
     testSplitPass(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: MSAA resolves with resolveTexture")
+{
+    testResolves(slag::Backend::Metal);
+}
+
+TEST_CASE("Metal: a render pass split across two command buffers")
+{
+    testSplitPass(slag::Backend::Metal);
 }
 #endif
 
@@ -918,6 +1046,18 @@ TEST_CASE("D3D12: discarded pixels write nothing")
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: a triangle renders with +Y up into a cleared target")
+{
+    testTriangle(slag::Backend::Metal);
+}
+
+TEST_CASE("Metal: discarded pixels write nothing")
+{
+    testDiscard(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: occlusion queries count the samples drawn")
 {
@@ -929,5 +1069,26 @@ TEST_CASE("Vulkan: occlusion queries count the samples drawn")
 TEST_CASE("D3D12: occlusion queries count the samples drawn")
 {
     testOcclusion(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_VULKAN
+TEST_CASE("Vulkan: multi-layer passes clear 3D slices and array layers")
+{
+    testLayeredClears(slag::Backend::Vulkan);
+}
+#endif
+
+#ifdef SLAG_BACKEND_D3D12
+TEST_CASE("D3D12: multi-layer passes clear 3D slices and array layers")
+{
+    testLayeredClears(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: multi-layer passes clear 3D slices and array layers")
+{
+    testLayeredClears(slag::Backend::Metal);
 }
 #endif

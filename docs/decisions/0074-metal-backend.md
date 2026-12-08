@@ -289,3 +289,12 @@ Hosted macOS runners have no Metal 4 (ADR 0073, "Hosted runners"): CI
 builds the backend and runs the GPU-free tests there. Backend tests and
 samples run by hand on Apple silicon, as Vulkan's do on real GPUs
 (CLAUDE.md §12).
+
+Backend tests are registered for Metal wherever the backend implements
+what they use, so a run on a Mac checks the notes marked "To check on a
+Mac" above; "multi-layer passes clear 3D slices and array layers" covers
+layered rendering. Not registered yet, until the backend has them: native
+interop, buffer layouts (see the shader path), queries (occlusion and
+timestamps), indirect draws with a GPU count (`multiDrawIndirect` is
+false), the pipeline cache blob, defragmentation, and matrices in heap
+and root constant buffers (a layout question too).

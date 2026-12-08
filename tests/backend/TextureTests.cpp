@@ -235,6 +235,13 @@ TEST_CASE("D3D12: attachment views")
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: attachment views")
+{
+    testAttachmentViews(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: every texture type, automatic and placed, with layout transitions")
 {
@@ -246,5 +253,12 @@ TEST_CASE("Vulkan: every texture type, automatic and placed, with layout transit
 TEST_CASE("D3D12: every texture type, automatic and placed, with layout transitions")
 {
     testTextureCreation(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: every texture type, automatic and placed, with layout transitions")
+{
+    testTextureCreation(slag::Backend::Metal);
 }
 #endif

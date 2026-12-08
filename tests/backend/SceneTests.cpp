@@ -343,6 +343,13 @@ TEST_CASE("D3D12: textured, depth-tested scene (exact and golden checks)")
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: textured, depth-tested scene (exact and golden checks)")
+{
+    testScene(slag::Backend::Metal);
+}
+#endif
+
 // Only where both backends have a device (not in CI yet).
 #if defined(SLAG_BACKEND_VULKAN) && defined(SLAG_BACKEND_D3D12)
 TEST_CASE("D3D12 and Vulkan render the same scene")

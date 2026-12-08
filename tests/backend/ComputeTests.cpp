@@ -356,6 +356,13 @@ TEST_CASE("D3D12: M1 spike - compute writes through the resource heap, CPU reads
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: M1 spike - compute writes through the resource heap, CPU reads it back")
+{
+    runFillBufferOnAllDevices(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: a submit sees the finished work of earlier submits on its queue")
 {
@@ -370,6 +377,13 @@ TEST_CASE("D3D12: a submit sees the finished work of earlier submits on its queu
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: a submit sees the finished work of earlier submits on its queue")
+{
+    testSubmitBoundary(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: a layout change from syncBefore None waits for earlier submits")
 {
@@ -381,6 +395,13 @@ TEST_CASE("Vulkan: a layout change from syncBefore None waits for earlier submit
 TEST_CASE("D3D12: a layout change from syncBefore None waits for earlier submits")
 {
     testLayoutChangeAfterBoundary(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: a layout change from syncBefore None waits for earlier submits")
+{
+    testLayoutChangeAfterBoundary(slag::Backend::Metal);
 }
 #endif
 
