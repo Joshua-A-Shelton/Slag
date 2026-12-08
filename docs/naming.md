@@ -429,6 +429,15 @@ own; Crucible asked); `execute` rather than `submit`; transients say so in
 their create functions. Reviewed afterwards: `defragment` kept,
 `movedResources` rather than `defragmentationMoves`.
 
+## Shader module (settled 2026-12-07; not built, ADR 0073)
+
+| Name | What it is |
+|---|---|
+| `slag.slang` (`import slag;`) | The Slang module with the slot accessors |
+| `heapResource<T>(slot)`, `heapSampler<T>(slot)` | A resource or sampler from its heap slot, on every target |
+| `nonUniform(slot)` | Marks a slot that varies across threads; a stopgap until Slang supports `NonUniformResourceIndex` on Metal |
+| `SlagHeapEntry<T>`, `SlagMetalHeaps`, `slagMetalHeaps` | Metal internals; prefixed so they never collide with shader names |
+
 ## Enum value style
 
 PascalCase; formats spell out channel bits as in DXGI (`R8G8B8A8UnormSrgb`)

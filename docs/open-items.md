@@ -109,6 +109,12 @@ Hardware or toolchains Slag hasn't run on (deferred 2026-10-24, M8):
 | 23 | Descriptor-heap address-range limits; Intel values | 0028 |
 | 24 | Windows on ARM and ARM64 Linux drivers against the baseline | 0070 |
 
+Workarounds to remove when upstream fixes land:
+
+| Workaround | Remove when | ADR |
+|---|---|---|
+| `nonUniform(slot)` in `slag.slang` | Slang supports `NonUniformResourceIndex` on Metal (shader-slang/slang#11970) | 0073 |
+
 Features:
 
 Mesh shaders and ray tracing (0005), native device import and creation hooks

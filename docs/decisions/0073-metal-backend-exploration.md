@@ -60,11 +60,41 @@ root constant buffer at `register(b1)`, and get 128 bytes of push constants
     sampler, reading a `ByteAddressBuffer`, and writing a
     `RWByteAddressBuffer`, all from slots, gave correct results. SPIR-V
     passes `spirv-val`.
-  - Costs: shaders that target Metal must use the accessors (a Slag shader
-    module, one function per resource kind unless generics cover it; names
-    to be decided). A Metal buffer entry is a bare pointer, so its size is
-    lost (no `GetDimensions`, no bounds); formatted buffers need texture
-    buffers in a texture table.
+  - Costs: shaders that target Metal must use the accessors. A Metal
+    buffer entry is a bare pointer, so its size is lost (no
+    `GetDimensions`, no bounds); formatted buffers need texture buffers.
+- **The accessor module (drafted 2026-12-07; names settled, not built).**
+  `slag.slang` (`import slag;`), with one generic pair covering every
+  resource kind:
+
+  ```slang
+  struct SlagHeapEntry<T : IOpaqueDescriptor> { DescriptorHandle<T> handle; };
+  struct SlagMetalHeaps { uint64_t resources; uint64_t samplers; };
+  ConstantBuffer<SlagMetalHeaps> slagMetalHeaps : register(b2);
+
+  T heapResource<T : IOpaqueDescriptor>(uint slot)
+  {
+      __target_switch
+      {
+      case metal: return *((SlagHeapEntry<T>*)slagMetalHeaps.resources)[slot].handle;
+      default: return *DescriptorHandle<T>(uint2(slot, 0));
+      }
+  }
+  // heapSampler<T>(slot): the same over slagMetalHeaps.samplers.
+  ```
+
+  - `slangc` checks only: HLSL output is exactly today's
+    `T(ResourceDescriptorHeap[slot])` / `SamplerDescriptorHeap[slot]`;
+    SPIR-V passes `spirv-val`; Metal casts the heap address to a pointer to
+    entry structs (one heap address for every resource kind, instead of a
+    table per kind). That cast hasn't run on a Metal device yet.
+  - On Metal, `buffer(0)` holds the push constants, `buffer(1)` the root
+    constant buffer (`b1`), `buffer(2)` the two heap addresses.
+  - `nonUniform(slot)`: `NonUniformResourceIndex` on D3D12 and Vulkan, the
+    slot itself on Metal, because Slang reports `NonUniformResourceIndex`
+    unavailable for Metal (shader-slang/slang#11970). A workaround: once
+    Slang supports it on Metal, shaders call `NonUniformResourceIndex`
+    again and `nonUniform` goes (docs/open-items.md).
   - Open-source, no new tool, works on every OS Slag builds on.
 - **Apple's Metal Shader Converter (DXIL → metallib) probably keeps the
   contract unchanged** (not chosen; unverified). It lists SM 6.6
