@@ -254,25 +254,25 @@ TEST_CASE("Metal: native handles, and native commands mixed with Slag's")
         [](TestInstance& test, NativeScene& scene) {
             slag::GraphicsDevice* device = test.firstDevice();
             slag::metal::NativeDevice native = slag::metal::native(device);
-            REQUIRE(native.device != nil);
-            CHECK(native.resourceHeap != nil);
-            CHECK(native.samplerHeap != nil);
-            CHECK(native.residencySet != nil);
-            CHECK(slag::metal::native(device->commandQueue(slag::CommandQueueType::Compute)) != nil);
-            CHECK(slag::metal::native(scene.commandBuffer).commandBuffer != nil);
-            CHECK(slag::metal::native(scene.commandBuffer).renderEncoder == nil);
+            REQUIRE((native.device != nil));
+            CHECK((native.resourceHeap != nil));
+            CHECK((native.samplerHeap != nil));
+            CHECK((native.residencySet != nil));
+            CHECK((slag::metal::native(device->commandQueue(slag::CommandQueueType::Compute)) != nil));
+            CHECK((slag::metal::native(scene.commandBuffer).commandBuffer != nil));
+            CHECK((slag::metal::native(scene.commandBuffer).renderEncoder == nil));
             id<MTLBuffer> placed = slag::metal::native(scene.placed);
-            REQUIRE(placed != nil);
-            CHECK(placed.heap == slag::metal::native(scene.block));
-            CHECK(placed.heapOffset == 65536);
-            CHECK(slag::metal::native(scene.copied) != nil);
-            CHECK(slag::metal::native(scene.texture) != nil);
-            CHECK(slag::metal::native(scene.view) != nil);
+            REQUIRE((placed != nil));
+            CHECK((placed.heap == slag::metal::native(scene.block)));
+            CHECK((placed.heapOffset == 65536));
+            CHECK((slag::metal::native(scene.copied) != nil));
+            CHECK((slag::metal::native(scene.texture) != nil));
+            CHECK((slag::metal::native(scene.view) != nil));
             slag::metal::NativePipeline pipeline = slag::metal::native(scene.fill);
-            CHECK(pipeline.compute != nil);
-            CHECK(pipeline.render == nil);
-            CHECK(slag::metal::native(scene.pool).heap != nil);
-            CHECK(slag::metal::native(scene.semaphore) != nil);
+            CHECK((pipeline.compute != nil));
+            CHECK((pipeline.render == nil));
+            CHECK((slag::metal::native(scene.pool).heap != nil));
+            CHECK((slag::metal::native(scene.semaphore) != nil));
         },
         [](NativeScene& scene) {
             // Slag's compute encoder is ended, so a native one can open.
