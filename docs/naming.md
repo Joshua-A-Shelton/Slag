@@ -375,6 +375,10 @@ Test generator: `tests/backend/GenerateBufferLayoutTests.py` writes the
 buffer layout test shaders and `BufferLayoutTables.h` (ADR 0034). It's run by
 hand, never by the build.
 
+Mac test script (settled 2026-12-08): `tools/run-mac-tests.sh` pulls,
+builds both presets, runs every test, and writes
+`slag-mac-results-<date>-<commit>.zip` to the Desktop (ADR 0074, "Testing").
+
 ## Version macros (`slag/Version.h`, generated)
 
 `SLAG_VERSION_MAJOR`, `SLAG_VERSION_MINOR`, `SLAG_VERSION_PATCH`,

@@ -400,6 +400,13 @@ builds the backend and runs the GPU-free tests there. Backend tests and
 samples run by hand on Apple silicon, as Vulkan's do on real GPUs
 (CLAUDE.md §12).
 
+`tools/run-mac-tests.sh` makes a run on someone else's Mac one command:
+it pulls the branch, installs what's missing (the Metal toolchain, CMake
+and Ninja through Homebrew, and CI's pinned Slang, checked by SHA-256),
+builds and tests both presets, and zips the logs, JUnit results, failed
+image checks and crash reports onto the Desktop. macOS CI checks that it
+parses under the bash 3.2 macOS ships.
+
 Backend tests are registered for Metal wherever the backend implements
 what they use, so a run on a Mac checks the notes marked "To check on a
 Mac" above; "multi-layer passes clear 3D slices and array layers" covers

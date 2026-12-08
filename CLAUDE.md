@@ -148,6 +148,7 @@ tests/
   validation/                  every validation check, on a null test backend (no GPU)
   backend/                     runs on every compiled backend
 shaders/                       slag.slang: slot accessors shaders import (ADRs 0073, 0074)
+tools/                         run-mac-tests.sh: builds and runs every test on a Mac, zips the results (ADR 0074)
 samples/                       triangle, textured_quad, compute, bindless, multi_queue, render_graph; crash (run by hand)
 third_party/                   pinned: Vulkan-Headers, Agility SDK (ADR 0061)
 docs/                          decisions/, naming.md, open-items.md, format-support.md, milestones.md

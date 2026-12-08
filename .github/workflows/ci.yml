@@ -118,6 +118,10 @@ jobs:
       - name: Install build tools
         run: brew install ninja
 
+      # tools/run-mac-tests.sh runs under the bash 3.2 macOS ships.
+      - name: Check the Mac test script parses
+        run: /bin/bash -n tools/run-mac-tests.sh
+
       - name: Install Slang
         run: |
           curl -sSL -o slang.tar.gz "https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/slang-${SLANG_VERSION}-macos-aarch64.tar.gz"
