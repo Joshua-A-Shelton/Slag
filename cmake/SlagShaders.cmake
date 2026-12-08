@@ -6,7 +6,9 @@
 # Writes <name-of-source>.<entry>.spv (Vulkan backend) and .dxil (D3D12
 # backend) into ${CMAKE_CURRENT_BINARY_DIR}/shaders and makes <target> depend
 # on them. SPIR-V is checked with spirv-val when it is available and
-# SLAG_VALIDATE_SPIRV is on (descriptor-heap SPIR-V needs SPIRV-Tools 2026.3+).
+# SLAG_VALIDATE_SPIRV is on (descriptor-heap SPIR-V needs SPIRV-Tools 2026.3+),
+# with scalar block layout, which Slag enables on every device and D3D12's
+# layouts need (ADR 0034).
 
 find_program(SLAG_SLANGC slangc)
 find_program(SLAG_SPIRV_VAL spirv-val)
@@ -51,7 +53,7 @@ function(slag_add_shader target)
         set(_spv "${_out_dir}/${_name}.${ARG_ENTRY}.spv")
         set(_validate)
         if(SLAG_VALIDATE_SPIRV AND SLAG_SPIRV_VAL)
-            set(_validate COMMAND "${SLAG_SPIRV_VAL}" --target-env vulkan1.4 "${_spv}")
+            set(_validate COMMAND "${SLAG_SPIRV_VAL}" --target-env vulkan1.4 --scalar-block-layout "${_spv}")
         endif()
         add_custom_command(OUTPUT "${_spv}"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${_out_dir}"

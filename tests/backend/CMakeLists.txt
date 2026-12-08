@@ -4,6 +4,7 @@
 add_executable(slag_backend_tests
     AgilityExports.cpp
     BackendTestMain.cpp
+    BufferLayoutTests.cpp
     BufferTests.cpp
     CommandTests.cpp
     ComputeTests.cpp
@@ -33,6 +34,32 @@ slag_add_shader(slag_backend_tests SOURCE ../shaders/FillBuffer.slang ENTRY main
 slag_add_shader(slag_backend_tests SOURCE ../shaders/DescriptorKinds.slang ENTRY main STAGE compute)
 slag_add_shader(slag_backend_tests SOURCE ../shaders/RootConstants.slang ENTRY main STAGE compute)
 slag_add_shader(slag_backend_tests SOURCE ../shaders/Matrices.slang ENTRY main STAGE compute)
+foreach(group Scalars Vectors Matrices RowMajor Arrays MatrixArrays RowMajorArrays Structs NestedStructs StructArrays
+              ArraysInStructs)
+    slag_add_shader(slag_backend_tests SOURCE ../shaders/Layout${group}.slang ENTRY main STAGE compute)
+endforeach()
+
+# Shaders the toolchain can't build yet (ADR 0034). Each test passes while
+# compiling (or validating) fails; once it fails, the case is fixed and the
+# shader's path belongs in BufferLayoutTests.cpp.
+function(slag_expect_shader_failure name target)
+    add_test(NAME "Toolchain still fails: ${name} (${target})"
+        COMMAND ${CMAKE_COMMAND}
+            -DSLANGC=${SLAG_SLANGC} -DTARGET=${target} -DSPIRV_VAL=${SLAG_SPIRV_VAL}
+            -DSOURCE=${PROJECT_SOURCE_DIR}/tests/shaders/${name}.slang
+            -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/${name}.${target}
+            "-DFLAGS=${ARGN}"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/ExpectShaderFailure.cmake)
+    set_tests_properties("Toolchain still fails: ${name} (${target})" PROPERTIES WILL_FAIL TRUE)
+endfunction()
+if(SLAG_BACKEND_VULKAN AND SLAG_SPIRV_VAL)
+    foreach(case Arrays MatrixArrays RowMajorArrays Structs NestedStructs StructArrays ArraysInStructs RowMajorPacking)
+        slag_expect_shader_failure(LayoutKnownFailure${case} spirv ${SLAG_SLANG_SPIRV_FLAGS})
+    endforeach()
+endif()
+if(SLAG_BACKEND_D3D12)
+    slag_expect_shader_failure(LayoutKnownFailureDxcArrays dxil)
+endif()
 slag_add_shader(slag_backend_tests SOURCE ../shaders/ReadPoison.slang ENTRY main STAGE compute)
 slag_add_shader(slag_backend_tests SOURCE ../shaders/Triangle.slang ENTRY vertexMain STAGE vertex)
 slag_add_shader(slag_backend_tests SOURCE ../shaders/Triangle.slang ENTRY pixelMain STAGE pixel)

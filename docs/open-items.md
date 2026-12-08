@@ -114,6 +114,7 @@ Workarounds to remove when upstream fixes land:
 | Workaround | Remove when | ADR |
 |---|---|---|
 | `nonUniform(slot)` in `slag.slang` | Slang supports `NonUniformResourceIndex` on Metal (shader-slang/slang#11970) | 0073 |
+| Known-issue warnings in `BufferLayoutTests.cpp` and `testMatrixConstants`; "Toolchain still fails" tests | The warnings stop, or the tests start failing, after a Slang, DXC or NVIDIA driver update | 0034 |
 
 Features:
 

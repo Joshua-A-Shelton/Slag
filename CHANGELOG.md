@@ -14,6 +14,8 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - `slag_add_shader` passes `-fvk-use-dx-layout` for Vulkan, as ADR 0034
   requires: Vulkan shaders it built used std140/std430 offsets, unlike
   D3D12. CLAUDE.md's list of required flags now includes it.
+- `slag_add_shader` runs spirv-val with `--scalar-block-layout`, which
+  `-fvk-use-dx-layout` needs.
 
 ## 1.1.2 — 2026-12-02
 

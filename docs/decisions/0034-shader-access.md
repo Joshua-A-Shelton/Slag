@@ -117,3 +117,50 @@ These read correctly on every backend tested:
 The test's Vulkan heap checks warn instead of failing, so a fixed Slang
 shows up as the warnings going away. The row-read failure isn't reported to
 Slang yet.
+
+## Buffer layout tests (2026-12-07)
+
+`BufferLayoutTests.cpp` reads every leaf of eleven type groups (scalars,
+vectors, matrices, `row_major` matrices, arrays, matrix arrays, `row_major`
+matrix arrays, structs, nested structs, arrays of structs, arrays in
+structs; `tests/shaders/Layout*.slang`). Each group is read through every
+path a shader has to buffer data:
+
+- heap and root constant buffers, leaf by leaf and copied whole;
+- structured buffer element 1, leaf by leaf and copied whole;
+- `ByteAddressBuffer` `Load<T>`;
+- push constants, when the group fits;
+- a structured buffer store and a `Store<T>`.
+
+Every value must come from the offset D3D12's rules give it. Expected
+offsets come from the HLSL packing rules, not from Slang's reflection.
+spirv-val now runs with `--scalar-block-layout`, which `-fvk-use-dx-layout`
+needs.
+
+Results with Slang 2026.18.2 and DXC 1.9.2609.5, on D3D12 and Vulkan on an
+RTX 2070 SUPER (621.01) and Vulkan on RADV:
+
+| Finding | Where | Test handling |
+|---|---|---|
+| `row_major` is dropped on arrays of matrices (`row_major float2x4 g[2]` is laid out column-major); open as shader-slang/slang#13390 | every backend | `RowMajorArrays` warns |
+| Heap constant buffer matrices read wrong (the section above) | Vulkan | heap paths of the matrix groups warn |
+| Struct and array members of a structured buffer element read and write at offset 0 within their parent. Scalars, vectors and matrices are right. The SPIR-V is valid and RADV runs it correctly, so this looks like a driver bug | NVIDIA Vulkan | structured paths of `Arrays`, `Structs`, `NestedStructs`, `StructArrays` warn |
+| Copying a struct or array out of a heap constant buffer gives invalid SPIR-V ("Base in OpAccessChain must be a pointer"). Leaf-by-leaf reads work | Vulkan (compile) | `LayoutKnownFailure<group>.slang` |
+| A `row_major` matrix with a partly filled last row followed by a scalar gives overlapping offsets, which is invalid SPIR-V. Column-major is fine | Vulkan (compile) | `LayoutKnownFailureRowMajorPacking.slang` |
+| DXC crashes (access violation) on `Load<T>`/`Store<T>` of `struct { float a[3]; float2 b[2]; float c; float3 d[2]; float3x3 e[2]; }`; removing any one member avoids it | D3D12 (compile) | `LayoutKnownFailureDxcArrays.slang` |
+| A structured buffer store of a copied element moves a bool's 32-bit word unchanged, where every read gives 1 | every backend | expected behavior |
+
+The compile failures are CTest tests named "Toolchain still fails: ...",
+marked `WILL_FAIL`. They start failing when the toolchain is fixed, as the
+GPU test's warnings go away.
+
+Until these are fixed, shaders should:
+
+- keep matrices out of heap constant buffers (section above);
+- read heap constant buffers leaf by leaf;
+- use `row_major` only on single matrices, or wrap each one in a struct
+  before making an array;
+- on NVIDIA Vulkan, read structs with nested aggregates through
+  `ByteAddressBuffer` `Load<T>`/`Store<T>`, which places them correctly.
+
+None of these is reported upstream yet, apart from #13390 and #14541.
