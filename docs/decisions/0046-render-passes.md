@@ -24,7 +24,9 @@
 - **Splitting a pass across command lists** is supported: suspend at the end
   of one list, resume in the next (D3D12 `SUSPENDING_PASS` /
   `RESUMING_PASS`; Vulkan suspending/resuming flags). The lists must be
-  submitted consecutively in the same submit (validated).
+  submitted consecutively in the same submit (validated). A list that
+  resumes a pass may begin later passes, but none of them may suspend
+  (added 2026-12-08 for Metal, ADRs 0073, 0074; validated).
 
 ## Rules
 

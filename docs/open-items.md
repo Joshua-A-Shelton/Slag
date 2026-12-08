@@ -7,6 +7,9 @@ this list.
 
 ## Needs a decision from the project owner
 
+- **`multiDrawIndirect` name** (ADR 0074): placeholder for the capability
+  multi-draw and draw-count indirect draws need.
+
 
 - **Reporting the buffer layout findings upstream** (ADR 0034, "Buffer
   layout tests"). The owner wants to understand each one before anything is

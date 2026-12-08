@@ -69,6 +69,7 @@ Result<InstanceCommon*> createInstance(const InstanceDesc& desc, const HostAlloc
     capabilities.maxBufferSize = 1ull << 40;
     capabilities.samplerReduction = true;
     capabilities.samplerLodBias = true;
+    capabilities.multiDrawIndirect = true;
     capabilities.conservativeRasterization = true;
     capabilities.depthBounds = true;
     capabilities.sampleMask = true;

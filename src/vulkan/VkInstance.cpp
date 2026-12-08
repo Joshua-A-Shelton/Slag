@@ -429,8 +429,9 @@ void fillCapabilities(const DeviceQuery& query, const GraphicsDeviceInfo& info,
     capabilities.samplerReduction = query.features12.samplerFilterMinmax == VK_TRUE;
     capabilities.conservativeRasterization = query.conservativeRasterizationExtension; // overestimate is the base mode
     capabilities.depthBounds = query.features.features.depthBounds == VK_TRUE;
-    capabilities.samplerLodBias = true; // VkSamplerCreateInfo::mipLodBias, core
-    capabilities.sampleMask = true;     // VkPipelineMultisampleStateCreateInfo::pSampleMask, core
+    capabilities.multiDrawIndirect = true; // multiDrawIndirect (baseline) and drawIndirectCount (1.2 core)
+    capabilities.samplerLodBias = true;    // VkSamplerCreateInfo::mipLodBias, core
+    capabilities.sampleMask = true;        // VkPipelineMultisampleStateCreateInfo::pSampleMask, core
     capabilities.frameLatency = query.presentIdExtension && query.presentWaitExtension && query.presentId.presentId &&
                                 query.presentWait.presentWait;
 }

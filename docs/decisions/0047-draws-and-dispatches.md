@@ -22,6 +22,10 @@
   `vkCmdDispatchIndirect`. `multiDrawIndirect` and `drawIndirectCount` in
   the Vulkan baseline.
 - Arguments are tightly packed (no custom stride).
+- A draw count above 1 and the `...IndirectCount` draws need
+  `GraphicsDeviceCapabilities::multiDrawIndirect` (added 2026-12-08, ADR
+  0074): Metal's indirect draws take one command each. True on D3D12 and
+  Vulkan.
 
 ## Draw ID
 

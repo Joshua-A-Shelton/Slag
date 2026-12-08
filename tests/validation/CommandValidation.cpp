@@ -306,6 +306,12 @@ TEST_CASE("submits")
     resumes->beginRendering({.colorAttachments = {&color, 1}, .resuming = true});
     resumes->endRendering();
     (void)resumes->end();
+    CommandBuffer* resumesThenSuspends = f.recording();
+    resumesThenSuspends->beginRendering({.colorAttachments = {&color, 1}, .resuming = true});
+    resumesThenSuspends->endRendering();
+    CHECK_VALIDATION(f, "a command buffer that resumed a render pass can't suspend another",
+                     resumesThenSuspends->beginRendering({.colorAttachments = {&color, 1}, .suspending = true}));
+    resumesThenSuspends->endRendering();
     CommandBuffer* alone[] = {suspends};
     CHECK_VALIDATION(f, "suspends a render pass the next one doesn't resume",
                      (void)graphics->submit({.commandBuffers = alone}));

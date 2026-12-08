@@ -68,6 +68,17 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     sampler heap keeps 2048 slots; a write Metal can't create a sampler for
     is reported through the debug callback and leaves the slot unchanged.
     Rejected: lowering `limits::maxSamplerHeapSize` to 996 everywhere.
+- **Draws and render passes** (decided 2026-12-08):
+  - `GraphicsDeviceCapabilities::multiDrawIndirect` (placeholder name):
+    one capability for a draw count above 1 and the `...IndirectCount`
+    draws; false on Metal. Rejected: separate capabilities for the two,
+    which are true or false together on every backend.
+  - `resolveTexture` on Metal is a render pass with no draws that loads
+    the MSAA layer and resolves it with `MTLStoreActionMultisampleResolve`,
+    Apple's resolve path. Rejected: a capability, false on Metal.
+  - The split-pass tightening from ADR 0073 applies on every backend: a
+    command buffer that resumes a pass can't suspend a later one (ADR
+    0046).
 - **API changes go into 2.0 together.** Metal has no multi-draw or
   GPU-count indirect and a stricter split render pass rule (ADR 0073). The
   capabilities for indirect, a portable GPU-driven commands object, and
@@ -89,6 +100,7 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
 | `cmake/SlagMetalShader.cmake` | Writes `.slagmetal` files during the build |
 | `GraphicsDeviceCapabilities::sampleMask` | The pipeline sample mask works |
 | `GraphicsDeviceCapabilities::samplerLodBias` | A nonzero sampler LOD bias works |
+| `GraphicsDeviceCapabilities::multiDrawIndirect` | Multi-draw and draw-count indirect work (placeholder) |
 
 ## Progress
 

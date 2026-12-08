@@ -232,6 +232,13 @@ TEST_CASE("indirect draws and dispatches")
     CHECK_VALIDATION(f, "the count buffer is null", commandBuffer->drawIndirectCount(arguments, 0, nullptr, 0, 1));
     CHECK_VALIDATION(f, "the count buffer is null",
                      commandBuffer->drawIndexedIndirectCount(arguments, 0, nullptr, 0, 1));
+    f.common->capabilities.multiDrawIndirect = false;
+    CHECK_VALIDATION(f, "multi-draw and draw-count indirect are not supported",
+                     commandBuffer->drawIndirect(arguments, 0, 2));
+    CHECK_VALIDATION(f, "multi-draw and draw-count indirect are not supported",
+                     commandBuffer->drawIndexedIndirectCount(arguments, 0, arguments, 0, 1));
+    commandBuffer->drawIndirect(arguments, 0, 1);
+    f.common->capabilities.multiDrawIndirect = true;
     commandBuffer->endRendering();
     CHECK_VALIDATION(f, "no compute pipeline is bound", commandBuffer->dispatchIndirect(arguments, 0));
 

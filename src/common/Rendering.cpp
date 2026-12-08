@@ -40,6 +40,10 @@ void CommandBuffer::beginRendering(const RenderingDesc& desc)
                   "not recording, or a render pass is already open");
     SLAG_VALIDATE(instance, self->queueType == CommandQueueType::Graphics, function,
                   "render passes need a graphics command buffer");
+    // Metal: once a command buffer resumes a pass, no later pass in it may
+    // suspend (ADRs 0046, 0073).
+    SLAG_VALIDATE(instance, !(self->recordedPass && self->resumesPass && desc.suspending), function,
+                  "a command buffer that resumed a render pass can't suspend another");
     SLAG_VALIDATE(instance, desc.colorAttachments.size() <= limits::maxColorTargets, function,
                   "%zu color attachments exceed limits::maxColorTargets", desc.colorAttachments.size());
 
@@ -296,6 +300,10 @@ void indirect(CommandBuffer* object, IndirectKind kind, Buffer* arguments, uint6
     else
     {
         validateDraw(self, function);
+        // Metal draws one indirect command per call (ADR 0074).
+        SLAG_VALIDATE(self->device->instance, self->device->capabilities.multiDrawIndirect || (maxCount <= 1 && !count),
+                      function, "multi-draw and draw-count indirect are not supported on \"%s\"",
+                      self->device->info.name);
     }
     validateIndirect(self, kind, argumentBuffer, offset, maxCount, countBuffer, countOffset, function);
     SLAG_DISPATCH(self, cmdIndirect)(self, kind, argumentBuffer, offset, maxCount, countBuffer, countOffset);

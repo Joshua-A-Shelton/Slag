@@ -53,6 +53,7 @@ struct GraphicsDeviceCapabilities
     bool gpuUploadMemory = false;           // MemoryKind::GpuUpload is available (ADR 0019)
     uint64_t maxBufferSize = 0;             // bytes (ADR 0028)
     bool samplerReduction = false;          // ReductionMode::Minimum / Maximum (ADR 0033)
+    bool multiDrawIndirect = false;         // drawCount above 1 and the ...IndirectCount draws (ADR 0074)
     bool samplerLodBias = false;            // SamplerDescriptor::mipLodBias other than 0 (ADR 0074)
     bool conservativeRasterization = false; // overestimating (ADR 0039)
     bool depthBounds = false;               // depth bounds test (ADR 0040)

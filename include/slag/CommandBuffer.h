@@ -59,7 +59,8 @@ struct DepthStencilAttachment
 
 // Always the full attachments; use scissors to restrict. A pass split across
 // command buffers suspends in one and resumes in the next, submitted
-// consecutively in one submit.
+// consecutively in one submit. A command buffer that resumes a pass may
+// begin later passes, but none of them may suspend.
 struct RenderingDesc
 {
     std::span<const ColorAttachment> colorAttachments; // up to 8; null views leave gaps
@@ -177,7 +178,8 @@ public:
 
     // Argument buffers are in the IndirectArgument access; offsets are
     // multiples of 4. The ...Count forms read a uint32 draw count from
-    // countBuffer and draw at most maxDrawCount.
+    // countBuffer and draw at most maxDrawCount. drawCount above 1 and the
+    // ...Count forms need GraphicsDeviceCapabilities::multiDrawIndirect.
     void drawIndirect(Buffer* argumentBuffer, uint64_t argumentOffset, uint32_t drawCount);
     void drawIndirectCount(Buffer* argumentBuffer, uint64_t argumentOffset, Buffer* countBuffer, uint64_t countOffset,
                            uint32_t maxDrawCount);

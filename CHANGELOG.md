@@ -22,6 +22,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - `GraphicsDeviceCapabilities::samplerLodBias`: a nonzero
   `SamplerDescriptor::mipLodBias` needs it; Metal has it on Apple10 GPUs
   only (ADR 0074).
+- `GraphicsDeviceCapabilities::multiDrawIndirect`: indirect draws with a
+  count above 1 and the `...IndirectCount` draws need it; Metal has neither
+  (ADRs 0047, 0074).
 - `.slagmetal` shader files for Metal: a metallib behind a header with each
   compute entry point's thread group size, which Metal needs at dispatch
   (ADR 0074).
@@ -35,6 +38,8 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   `Color`, and depth/stencil textures copy both planes; Metal has no
   one-plane texture copy (ADRs 0048, 0074). Buffer copies still take one
   plane.
+- A command buffer that resumes a render pass can't suspend a later one,
+  on every backend; Metal doesn't allow it (ADRs 0046, 0074).
 - 1D textures and 1D arrays have one mip and can't be render targets,
   on every backend; Metal has neither (ADRs 0021, 0074).
 - `WindowKind` values from 0x80 up are reserved for external backends, as

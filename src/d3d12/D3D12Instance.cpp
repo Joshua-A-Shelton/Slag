@@ -87,9 +87,10 @@ void fillCapabilities(ID3D12Device* device, GraphicsDeviceCapabilities& capabili
     capabilities.gpuUploadMemory =
         SUCCEEDED(device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS16, &options16, sizeof(options16))) &&
         options16.GPUUploadHeapSupported;
-    capabilities.frameLatency = true;   // frame latency waitable objects (ADR 0057)
-    capabilities.samplerLodBias = true; // D3D12_SAMPLER_DESC::MipLODBias
-    capabilities.sampleMask = true;     // D3D12_GRAPHICS_PIPELINE_STATE_DESC::SampleMask
+    capabilities.frameLatency = true;      // frame latency waitable objects (ADR 0057)
+    capabilities.multiDrawIndirect = true; // ExecuteIndirect with MaxCommandCount and a count buffer
+    capabilities.samplerLodBias = true;    // D3D12_SAMPLER_DESC::MipLODBias
+    capabilities.sampleMask = true;        // D3D12_GRAPHICS_PIPELINE_STATE_DESC::SampleMask
     // Min/max filtering comes with tiled resources tier 2 (ADR 0033).
     D3D12_FEATURE_DATA_D3D12_OPTIONS options = {};
     capabilities.samplerReduction =
