@@ -79,6 +79,19 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   - The split-pass tightening from ADR 0073 applies on every backend: a
     command buffer that resumes a pass can't suspend a later one (ADR
     0046).
+- **Queries** (decided 2026-12-08), Metal only; the public API doesn't
+  change:
+  - Occlusion: a Metal render pass takes one visibility buffer, fixed
+    when the pass begins, before any `beginQuery` names a pool. Each device
+    owns one 256 KB buffer (the largest visibility offset on Apple7+),
+    attached to every pass in Accumulate mode; each occlusion pool owns a
+    range of its 32,768 counters. Past that, `createQueryPool` returns
+    `OutOfDeviceMemory` on Metal. Rejected: a portable `limits::` cap on
+    every backend.
+  - Timestamps: one `MTL4CounterHeap` per pool. Apple's feature set tables
+    allow 32 counter heaps per process; past that, `createQueryPool`
+    returns `OutOfDeviceMemory`. Rejected: one shared heap per device,
+    since Apple documents no maximum heap size.
 - **API changes go into 2.0 together.** Metal has no multi-draw or
   GPU-count indirect and a stricter split render pass rule (ADR 0073). The
   capabilities for indirect, a portable GPU-driven commands object, and
@@ -278,10 +291,32 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   - `resolveTexture` is a render pass with no draws (see Decision);
     `BarrierSync::Resolve` maps to the fragment stage.
   - Not yet: depth bounds (Metal has a depth bounds test on Apple10;
-    `depthBounds` stays false until it is wired up), queries.
+    `depthBounds` stays false until it is wired up).
   - To check on a Mac: layered rendering into 3D textures from a depth
     plane above 0; texture views of the same format without
     `PixelFormatView` usage.
+
+- **2026-12-08, queries** (`MetalQueryPool.mm`; see Decision):
+  - Occlusion: `beginQuery` sets `MTLVisibilityResultModeCounting` at the
+    query's counter, `endQuery` disables it. Pool creation zeroes its range
+    on the CPU (the buffer is shared memory). A resolve waits for the
+    fragment stage, copies the counts, then zeroes the range, since passes
+    accumulate; later passes in the command buffer wait for the zeroing.
+  - Timestamps: outside render passes, the command buffer's
+    `writeTimestampIntoHeap:atIndex:`, which waits for earlier work; inside
+    one, the render encoder's precise timestamp after the fragment stage.
+    `resolveCounterHeap` orders after nothing by itself, so a compute
+    encoder that waits for all earlier stages signals a per-command-buffer
+    fence that the resolve waits on. Pools reject devices whose resolved
+    entries aren't 8 bytes.
+  - `timestampFrequency` is `queryTimestampFrequency`; `calibrateTimestamps`
+    is `sampleTimestamps:gpuTimestamp:`, whose CPU time is Mach absolute
+    time in nanoseconds (`steady_clock` on Apple platforms).
+    `copyQueueTimestamps` and `timestampCalibration` are true.
+  - To check on a Mac: that Counting mode gives exact sample counts; that
+    the fragment-stage barrier covers visibility results; that attaching
+    the visibility buffer to every pass costs nothing measurable; that
+    `sampleTimestamps` shares the counter heaps' clock and units.
 
 ## Testing
 
@@ -294,7 +329,6 @@ Backend tests are registered for Metal wherever the backend implements
 what they use, so a run on a Mac checks the notes marked "To check on a
 Mac" above; "multi-layer passes clear 3D slices and array layers" covers
 layered rendering. Not registered yet, until the backend has them: native
-interop, buffer layouts (see the shader path), queries (occlusion and
-timestamps), indirect draws with a GPU count (`multiDrawIndirect` is
+interop, buffer layouts (see the shader path), indirect draws with a GPU count (`multiDrawIndirect` is
 false), the pipeline cache blob, defragmentation, and matrices in heap
 and root constant buffers (a layout question too).

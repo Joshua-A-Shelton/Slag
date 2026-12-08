@@ -146,6 +146,11 @@ void cmdBeginRendering(CommandBufferCommon* object, const RenderingDesc& desc, u
         pass.renderTargetWidth = width;
         pass.renderTargetHeight = height;
         pass.renderTargetArrayLength = layerCount > 1 ? layerCount : 0;
+        // Every pass gets the device's occlusion counters (see
+        // GraphicsDeviceImpl::visibilityBuffer). Accumulate: a split pass or
+        // another pass on the same queue mustn't clear other queries.
+        pass.visibilityResultBuffer = static_cast<GraphicsDeviceImpl*>(commandBuffer.device)->visibilityBuffer;
+        pass.visibilityResultType = MTLVisibilityResultTypeAccumulate;
         MTL4RenderEncoderOptions options = MTL4RenderEncoderOptionNone;
         if (desc.suspending)
         {

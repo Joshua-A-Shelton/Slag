@@ -6,6 +6,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- Metal timestamp and occlusion queries and clock calibration. Metal
+  devices hold 32,768 occlusion queries in all, and a process at most 32
+  timestamp pools (ADRs 0051, 0074).
 - Backend tests are registered for Metal where the backend supports them,
   and a new test clears ranges of 3D slices and array layers on every
   backend (ADR 0074).

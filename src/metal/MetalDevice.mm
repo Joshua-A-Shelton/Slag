@@ -68,7 +68,12 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
         device.samplerHeap =
             newSharedBuffer(device.device, uint64_t(desc.samplerHeapSize) * heapEntrySize, @"slag sampler heap");
         device.heapAddresses = newSharedBuffer(device.device, 2 * sizeof(uint64_t), @"slag heap addresses");
-        if (!device.resourceHeap || !device.samplerHeap || !device.heapAddresses)
+        // Occlusion counters: zeroed here and by each pool's creation and
+        // resolve, since render passes accumulate into them (ADR 0074).
+        device.visibilityBuffer = [device.device newBufferWithLength:uint64_t(occlusionQueryCount) * sizeof(uint64_t)
+                                                             options:MTLResourceStorageModeShared];
+        device.visibilityBuffer.label = @"slag occlusion queries";
+        if (!device.resourceHeap || !device.samplerHeap || !device.heapAddresses || !device.visibilityBuffer)
         {
             shutdownDevice(&device);
             return Status::OutOfDeviceMemory;
@@ -100,6 +105,7 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
         [device.residencySet addAllocation:device.resourceHeap];
         [device.residencySet addAllocation:device.samplerHeap];
         [device.residencySet addAllocation:device.heapAddresses];
+        [device.residencySet addAllocation:device.visibilityBuffer];
         [device.residencySet commit];
         [device.residencySet requestResidency];
 
@@ -178,6 +184,7 @@ void shutdownDevice(GraphicsDeviceCommon* common)
     }
     device.viewPool = nil;
     device.heapAddresses = nil;
+    device.visibilityBuffer = nil;
     device.samplerHeap = nil;
     device.resourceHeap = nil;
     device.residencySet = nil;

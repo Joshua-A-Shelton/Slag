@@ -23,33 +23,6 @@ bool describeDeviceLoss(GraphicsDeviceCommon* device, char* text, size_t size)
     return false;
 }
 
-Result<QueryPoolCommon*> createQueryPool(GraphicsDeviceCommon* device, const QueryPoolDesc& desc)
-{
-    return Status::Unsupported;
-}
-
-void destroyQueryPool(GraphicsDeviceCommon* device, QueryPoolCommon* pool) {}
-
-void cmdBeginQuery(CommandBufferCommon* commandBuffer, QueryPoolCommon* pool, uint32_t index) {}
-
-void cmdEndQuery(CommandBufferCommon* commandBuffer, QueryPoolCommon* pool, uint32_t index) {}
-
-void cmdWriteTimestamp(CommandBufferCommon* commandBuffer, QueryPoolCommon* pool, uint32_t index) {}
-
-void cmdResolveQueries(CommandBufferCommon* commandBuffer, QueryPoolCommon* pool, uint32_t first, uint32_t count,
-                       BufferCommon* buffer, uint64_t offset)
-{}
-
-uint64_t timestampFrequency(const CommandQueueCommon* queue)
-{
-    return 0;
-}
-
-Result<TimestampCalibration> calibrateTimestamps(const CommandQueueCommon* queue)
-{
-    return Status::Unsupported;
-}
-
 Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* device, const SwapchainDesc& desc)
 {
     return Status::Unsupported;

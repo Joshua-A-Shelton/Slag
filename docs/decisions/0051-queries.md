@@ -45,6 +45,13 @@ settled after M5).
   (`QueryPerformanceCounter` on Windows, `CLOCK_MONOTONIC` on Linux), so it
   compares with `std::chrono::steady_clock` on MSVC and libstdc++.
 
+## Metal (ADR 0074)
+
+Occlusion pools are ranges of one 256 KB visibility buffer per device
+(32,768 queries in all); timestamp pools are `MTL4CounterHeap`s, at most 32
+per process. Past either limit `createQueryPool` returns
+`OutOfDeviceMemory` on Metal.
+
 ## Cut
 
 Binary occlusion (results differ between backends), pipeline statistics

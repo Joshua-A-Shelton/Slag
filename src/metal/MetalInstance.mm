@@ -62,6 +62,10 @@ void fillCapabilities(id<MTLDevice> device, GraphicsDeviceCapabilities& capabili
     bool apple10 = [device supportsFamily:MTLGPUFamilyApple10];
     capabilities.samplerReduction = apple10;
     capabilities.samplerLodBias = apple10;
+    // Every Metal queue runs any work, so copy queues write timestamps too;
+    // sampleTimestamps calibrates the device's one GPU clock (ADR 0051).
+    capabilities.copyQueueTimestamps = true;
+    capabilities.timestampCalibration = true;
 }
 
 void destroyImpl(InstanceImpl* instance)

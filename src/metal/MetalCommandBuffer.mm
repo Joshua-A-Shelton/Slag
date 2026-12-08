@@ -77,6 +77,18 @@ MTL4VisibilityOptions visibility(BarrierAccess before)
     return has(before, writes) ? MTL4VisibilityOptionDevice : MTL4VisibilityOptionNone;
 }
 
+void releaseChunks(CommandBufferImpl& commandBuffer)
+{
+    for (void* chunk : commandBuffer.pushChunks)
+    {
+        id<MTLBuffer> buffer = (__bridge_transfer id<MTLBuffer>)chunk;
+        (void)buffer; // released at the end of this scope
+    }
+    commandBuffer.pushChunks.clear();
+}
+
+} // namespace
+
 void addBarrier(CommandBufferImpl& commandBuffer, BarrierSync syncBefore, BarrierSync syncAfter,
                 BarrierAccess accessBefore)
 {
@@ -116,18 +128,6 @@ void addBarrier(CommandBufferImpl& commandBuffer, BarrierSync syncBefore, Barrie
         commandBuffer.pendingRender.visibility |= options;
     }
 }
-
-void releaseChunks(CommandBufferImpl& commandBuffer)
-{
-    for (void* chunk : commandBuffer.pushChunks)
-    {
-        id<MTLBuffer> buffer = (__bridge_transfer id<MTLBuffer>)chunk;
-        (void)buffer; // released at the end of this scope
-    }
-    commandBuffer.pushChunks.clear();
-}
-
-} // namespace
 
 void endEncoders(CommandBufferImpl& commandBuffer)
 {
@@ -233,7 +233,9 @@ Result<CommandBufferCommon*> createCommandBuffer(GraphicsDeviceCommon* common, c
         MTL4ArgumentTableDescriptor* tableDesc = [MTL4ArgumentTableDescriptor new];
         tableDesc.maxBufferBindCount = vertexBufferBase + limits::maxVertexBufferSlots;
         commandBuffer->arguments = [device.device newArgumentTableWithDescriptor:tableDesc error:&error];
-        if (!commandBuffer->allocator || !commandBuffer->commandBuffer || !commandBuffer->arguments)
+        commandBuffer->queryFence = [device.device newFence];
+        if (!commandBuffer->allocator || !commandBuffer->commandBuffer || !commandBuffer->arguments ||
+            !commandBuffer->queryFence)
         {
             device.instance->allocator.destroy(commandBuffer);
             return Status::OutOfDeviceMemory;

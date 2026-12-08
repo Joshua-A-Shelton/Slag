@@ -162,3 +162,10 @@ TEST_CASE("D3D12: timestamps measure work on every queue type")
     testTimestamps(slag::Backend::D3D12);
 }
 #endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: timestamps measure work on every queue type")
+{
+    testTimestamps(slag::Backend::Metal);
+}
+#endif

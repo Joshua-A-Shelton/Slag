@@ -1092,3 +1092,10 @@ TEST_CASE("Metal: multi-layer passes clear 3D slices and array layers")
     testLayeredClears(slag::Backend::Metal);
 }
 #endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: occlusion queries count the samples drawn")
+{
+    testOcclusion(slag::Backend::Metal);
+}
+#endif

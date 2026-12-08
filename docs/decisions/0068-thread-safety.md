@@ -44,6 +44,8 @@ Callbacks may be invoked from any thread, concurrently: the debug callback
 - Metal only: memory block and buffer (later texture) create/destroy take
   the device's residency lock around its residency set, which isn't
   thread-safe (ADR 0074).
+- Metal only: occlusion query pool create/destroy take the device's query
+  lock around the map of visibility-buffer counters pools own (ADR 0074).
 - Attachment view create/destroy: the device's view-list lock, which keeps
   each texture's views for defragmentation to rebuild (ADR 0062).
 - Validation builds only: descriptor-slot tracking. Slot records are

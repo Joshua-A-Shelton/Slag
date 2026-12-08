@@ -25,6 +25,10 @@ namespace slag::metal {
 struct InstanceImpl : InstanceCommon
 {};
 
+// 64-bit counters in the visibility buffer: Apple7+ GPUs take offsets up to
+// 256 KB (Metal feature set tables).
+constexpr uint32_t occlusionQueryCount = 256 * 1024 / 8;
+
 // Objective-C members are released by ARC when the object is destroyed.
 struct GraphicsDeviceImpl : GraphicsDeviceCommon
 {
@@ -50,6 +54,13 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     // Sampler slots: Metal samplers are objects, kept alive while their slot
     // holds them (id<MTLSamplerState>, bridged and retained; null if empty).
     Vector<void*> samplers;
+    // Occlusion queries (ADRs 0051, 0074): a render pass takes one
+    // visibility buffer, fixed before any query names a pool, so every pass
+    // gets this one and each occlusion pool owns a range of its counters.
+    // occlusionUsed marks the counters pools own; queryLock guards it.
+    id<MTLBuffer> visibilityBuffer = nil;
+    uint64_t occlusionUsed[occlusionQueryCount / 64] = {};
+    std::mutex queryLock;
 };
 
 struct TextureImpl : TextureCommon
@@ -142,6 +153,8 @@ struct CommandBufferImpl : CommandBufferCommon
     // heap addresses (ADR 0073). Encoders snapshot it at each draw or
     // dispatch, so one table serves the whole recording.
     id<MTL4ArgumentTable> arguments = nil;
+    // Orders resolveCounterHeap after the timestamps written before it.
+    id<MTLFence> queryFence = nil;
     id<MTL4ComputeCommandEncoder> computeEncoder = nil; // open, or nil
     id<MTL4RenderCommandEncoder> renderEncoder = nil;   // open inside a render pass, or nil
     PipelineImpl* pipeline = nullptr;                   // bound by bindPipeline
@@ -169,6 +182,10 @@ struct CommandBufferImpl : CommandBufferCommon
     uint64_t pushOffset = 0;
 };
 
+// Records an ADR 0049 barrier: on the open compute encoder, or held for the
+// next encoder of each kind it blocks.
+void addBarrier(CommandBufferImpl& commandBuffer, BarrierSync syncBefore, BarrierSync syncAfter,
+                BarrierAccess accessBefore);
 // Ends the open compute or render encoder.
 void endEncoders(CommandBufferImpl& commandBuffer);
 // Applies the barriers held for the next render encoder.
@@ -179,6 +196,12 @@ id<MTL4ComputeCommandEncoder> computeEncoder(CommandBufferImpl& commandBuffer);
 void cmdIndirectDraw(CommandBufferImpl& commandBuffer, IndirectKind kind, uint64_t argumentAddress);
 // Copies changed push constants and binds them; before each draw or dispatch.
 Status flushPushConstants(CommandBufferImpl& commandBuffer);
+
+struct QueryPoolImpl : QueryPoolCommon
+{
+    id<MTL4CounterHeap> heap = nil; // timestamps
+    uint32_t first = 0;             // occlusion: the pool's first counter in the visibility buffer
+};
 
 struct SemaphoreImpl : SemaphoreCommon
 {
