@@ -7,6 +7,8 @@
 #include "common/Logging.h"
 #include "metal/MetalBackend.h"
 
+#include <slag/Limits.h>
+
 #include <cstring>
 
 namespace slag::metal {
@@ -51,9 +53,13 @@ MTLStages toStages(BarrierSync sync)
     {
         stages |= MTLStageDispatch;
     }
-    if (has(sync, (BarrierSync::Copy | BarrierSync::Resolve)))
+    if (has(sync, BarrierSync::Copy))
     {
         stages |= MTLStageBlit;
+    }
+    if (has(sync, BarrierSync::Resolve))
+    {
+        stages |= MTLStageFragment; // resolves are render pass store actions (ADR 0074)
     }
     if (has(sync, BarrierSync::ExecuteIndirect))
     {
@@ -111,15 +117,6 @@ void addBarrier(CommandBufferImpl& commandBuffer, BarrierSync syncBefore, Barrie
     }
 }
 
-void endEncoders(CommandBufferImpl& commandBuffer)
-{
-    if (commandBuffer.computeEncoder)
-    {
-        [commandBuffer.computeEncoder endEncoding];
-        commandBuffer.computeEncoder = nil;
-    }
-}
-
 void releaseChunks(CommandBufferImpl& commandBuffer)
 {
     for (void* chunk : commandBuffer.pushChunks)
@@ -131,6 +128,32 @@ void releaseChunks(CommandBufferImpl& commandBuffer)
 }
 
 } // namespace
+
+void endEncoders(CommandBufferImpl& commandBuffer)
+{
+    if (commandBuffer.computeEncoder)
+    {
+        [commandBuffer.computeEncoder endEncoding];
+        commandBuffer.computeEncoder = nil;
+    }
+    if (commandBuffer.renderEncoder)
+    {
+        [commandBuffer.renderEncoder endEncoding];
+        commandBuffer.renderEncoder = nil;
+    }
+}
+
+void applyPendingRender(CommandBufferImpl& commandBuffer, id<MTL4RenderCommandEncoder> encoder)
+{
+    PendingBarrier& pending = commandBuffer.pendingRender;
+    if (pending.before)
+    {
+        [encoder barrierAfterQueueStages:pending.before
+                            beforeStages:pending.after
+                       visibilityOptions:pending.visibility];
+        pending = {};
+    }
+}
 
 id<MTL4ComputeCommandEncoder> computeEncoder(CommandBufferImpl& commandBuffer)
 {
@@ -208,7 +231,7 @@ Result<CommandBufferCommon*> createCommandBuffer(GraphicsDeviceCommon* common, c
         commandBuffer->allocator = [device.device newCommandAllocator];
         commandBuffer->commandBuffer = [device.device newCommandBuffer];
         MTL4ArgumentTableDescriptor* tableDesc = [MTL4ArgumentTableDescriptor new];
-        tableDesc.maxBufferBindCount = 3;
+        tableDesc.maxBufferBindCount = vertexBufferBase + limits::maxVertexBufferSlots;
         commandBuffer->arguments = [device.device newArgumentTableWithDescriptor:tableDesc error:&error];
         if (!commandBuffer->allocator || !commandBuffer->commandBuffer || !commandBuffer->arguments)
         {
@@ -233,6 +256,7 @@ void destroyCommandBuffer(GraphicsDeviceCommon* common, CommandBufferCommon* obj
     }
     releaseChunks(*commandBuffer);
     commandBuffer->computeEncoder = nil;
+    commandBuffer->renderEncoder = nil;
     commandBuffer->arguments = nil;
     commandBuffer->commandBuffer = nil;
     commandBuffer->allocator = nil;
@@ -267,8 +291,13 @@ Result<void> resetCommandBuffer(CommandBufferCommon* object)
     // The user resets only once the GPU is done (ADR 0045).
     [commandBuffer->allocator reset];
     commandBuffer->computeEncoder = nil;
+    commandBuffer->renderEncoder = nil;
     commandBuffer->pipeline = nullptr;
     commandBuffer->encoderPipeline = nullptr;
+    commandBuffer->blendConstantSet = false;
+    commandBuffer->stencilReference = 0;
+    commandBuffer->indexAddress = 0;
+    commandBuffer->indexLength = 0;
     commandBuffer->pendingCompute = {};
     commandBuffer->pendingRender = {};
     commandBuffer->pushDirty = false;
@@ -321,12 +350,18 @@ void cmdDispatch(CommandBufferCommon* object, uint32_t x, uint32_t y, uint32_t z
 }
 
 void cmdIndirect(CommandBufferCommon* object, IndirectKind kind, BufferCommon* argumentBuffer, uint64_t argumentOffset,
-                 uint32_t, BufferCommon*, uint64_t)
+                 uint32_t maxCount, BufferCommon*, uint64_t)
 {
     auto& commandBuffer = *static_cast<CommandBufferImpl*>(object);
     if (kind != IndirectKind::Dispatch)
     {
-        return; // indirect draws come with render passes
+        // At most one draw without multiDrawIndirect (validated).
+        if (maxCount == 0)
+        {
+            return;
+        }
+        cmdIndirectDraw(commandBuffer, kind, argumentBuffer->gpuAddress + argumentOffset);
+        return;
     }
     // D3D12's dispatch arguments are three uint32 group counts, as Metal's.
     id<MTL4ComputeCommandEncoder> encoder = prepareDispatch(commandBuffer);

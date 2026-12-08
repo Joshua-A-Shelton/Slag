@@ -50,42 +50,6 @@ Result<TimestampCalibration> calibrateTimestamps(const CommandQueueCommon* queue
     return Status::Unsupported;
 }
 
-void cmdBeginRendering(CommandBufferCommon* commandBuffer, const RenderingDesc& desc, uint32_t width, uint32_t height,
-                       uint32_t layerCount)
-{}
-
-void cmdEndRendering(CommandBufferCommon* commandBuffer) {}
-
-void cmdBindVertexBuffers(CommandBufferCommon* commandBuffer, uint32_t firstSlot,
-                          std::span<const VertexBufferBinding> bindings)
-{}
-
-void cmdBindIndexBuffer(CommandBufferCommon* commandBuffer, BufferCommon* buffer, uint64_t offset, uint64_t size,
-                        IndexFormat format)
-{}
-
-void cmdSetViewports(CommandBufferCommon* commandBuffer, std::span<const Viewport> viewports) {}
-
-void cmdSetScissors(CommandBufferCommon* commandBuffer, std::span<const Rect> scissors) {}
-
-void cmdSetBlendConstant(CommandBufferCommon* commandBuffer, const float constant[4]) {}
-
-void cmdSetStencilReference(CommandBufferCommon* commandBuffer, uint8_t reference) {}
-
-void cmdSetDepthBounds(CommandBufferCommon* commandBuffer, float minDepth, float maxDepth) {}
-
-void cmdDraw(CommandBufferCommon* commandBuffer, uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
-             uint32_t firstInstance)
-{}
-
-void cmdDrawIndexed(CommandBufferCommon* commandBuffer, uint32_t indexCount, uint32_t instanceCount,
-                    uint32_t firstIndex, int32_t vertexOffset, uint32_t firstInstance)
-{}
-
-void cmdResolveTexture(CommandBufferCommon* commandBuffer, TextureCommon* destination, uint32_t destinationMip,
-                       uint32_t destinationLayer, TextureCommon* source, uint32_t sourceLayer)
-{}
-
 Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* device, const SwapchainDesc& desc)
 {
     return Status::Unsupported;

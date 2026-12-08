@@ -59,10 +59,10 @@ struct TextureImpl : TextureCommon
 
 struct AttachmentViewImpl : AttachmentViewCommon
 {
-    // The texture, or a view of it in another format. Render passes pick the
-    // mip and layers (AttachmentViewCommon), since Metal attachments name a
-    // level, slice and depth plane rather than a view.
-    id<MTLTexture> texture = nil;
+    // A texture view of exactly the view's mip and layers, in its format;
+    // for 3D textures the texture (or a format view of it), whose mip and
+    // depth planes the render pass picks.
+    id<MTLTexture> target = nil;
 };
 
 // Vertex buffer slot N is buffer index vertexBufferBase + N; 0-2 belong to
@@ -143,8 +143,18 @@ struct CommandBufferImpl : CommandBufferCommon
     // dispatch, so one table serves the whole recording.
     id<MTL4ArgumentTable> arguments = nil;
     id<MTL4ComputeCommandEncoder> computeEncoder = nil; // open, or nil
+    id<MTL4RenderCommandEncoder> renderEncoder = nil;   // open inside a render pass, or nil
     PipelineImpl* pipeline = nullptr;                   // bound by bindPipeline
-    PipelineImpl* encoderPipeline = nullptr;            // set on the open compute encoder
+    PipelineImpl* encoderPipeline = nullptr;            // set on the open compute or render encoder
+    // Draw state that D3D12 and Vulkan keep across render passes; Metal
+    // forgets it with each render encoder, so it is set again on the next.
+    float blendConstant[4] = {};
+    bool blendConstantSet = false;
+    uint32_t stencilReference = 0;
+    // The index buffer goes with each indexed draw in Metal 4.
+    uint64_t indexAddress = 0;
+    uint64_t indexLength = 0;
+    MTLIndexType indexType = MTLIndexTypeUInt32;
     // Barriers recorded while no encoder of that kind was open, applied
     // when the next one opens.
     PendingBarrier pendingCompute;
@@ -159,8 +169,14 @@ struct CommandBufferImpl : CommandBufferCommon
     uint64_t pushOffset = 0;
 };
 
+// Ends the open compute or render encoder.
+void endEncoders(CommandBufferImpl& commandBuffer);
+// Applies the barriers held for the next render encoder.
+void applyPendingRender(CommandBufferImpl& commandBuffer, id<MTL4RenderCommandEncoder> encoder);
 // The open compute encoder (blit commands included), opened if needed.
 id<MTL4ComputeCommandEncoder> computeEncoder(CommandBufferImpl& commandBuffer);
+// One indirect draw (Metal has no multi-draw; ADR 0074).
+void cmdIndirectDraw(CommandBufferImpl& commandBuffer, IndirectKind kind, uint64_t argumentAddress);
 // Copies changed push constants and binds them; before each draw or dispatch.
 Status flushPushConstants(CommandBufferImpl& commandBuffer);
 

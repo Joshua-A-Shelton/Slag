@@ -161,22 +161,39 @@ Result<AttachmentViewCommon*> createAttachmentView(GraphicsDeviceCommon* common,
     }
     view->device = &device;
     view->functions = device.functions;
-    if (desc.format == texture->format)
-    {
-        view->texture = texture->texture;
-        return static_cast<AttachmentViewCommon*>(view);
-    }
+    MTLPixelFormat format = toMTLPixelFormat(desc.format);
     @autoreleasepool
     {
-        // Another format: a view of the whole texture; the render pass
-        // still picks the mip and layers.
-        view->texture = [texture->texture newTextureViewWithPixelFormat:toMTLPixelFormat(desc.format)];
-        if (!view->texture)
+        if (texture->type == TextureType::Texture3D)
+        {
+            // Metal has no 2D views of 3D textures: the render pass picks the
+            // mip and depth planes.
+            view->target = desc.format == texture->format ? texture->texture
+                                                          : [texture->texture newTextureViewWithPixelFormat:format];
+        }
+        else
+        {
+            // Exactly the mip and layers, so the pass renders from level 0,
+            // slice 0. Cube faces are 2D layers.
+            bool multisample = texture->sampleCount > 1;
+            MTLTextureType type = desc.layerCount > 1
+                                      ? (multisample ? MTLTextureType2DMultisampleArray : MTLTextureType2DArray)
+                                      : (multisample ? MTLTextureType2DMultisample : MTLTextureType2D);
+            view->target =
+                [texture->texture newTextureViewWithPixelFormat:format
+                                                    textureType:type
+                                                         levels:NSMakeRange(desc.mip, 1)
+                                                         slices:NSMakeRange(desc.baseLayer, desc.layerCount)];
+        }
+        if (!view->target)
         {
             device.instance->allocator.destroy(view);
             return Status::OutOfDeviceMemory;
         }
-        view->texture.label = toNSString(desc.debugName);
+        if (view->target != texture->texture)
+        {
+            view->target.label = toNSString(desc.debugName);
+        }
     }
     return static_cast<AttachmentViewCommon*>(view);
 }
@@ -185,7 +202,7 @@ void destroyAttachmentView(GraphicsDeviceCommon* common, AttachmentViewCommon* o
 {
     auto& device = *static_cast<GraphicsDeviceImpl*>(common);
     auto* view = static_cast<AttachmentViewImpl*>(object);
-    view->texture = nil;
+    view->target = nil;
     destroyObject(device.instance, view);
 }
 

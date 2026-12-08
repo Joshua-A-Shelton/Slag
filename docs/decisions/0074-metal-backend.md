@@ -226,10 +226,9 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     encoder if needed and flushes push constants first.
   - The test and sample shader loaders read `.slagmetal` files too, so the
     compute tests can run on a Mac.
-  - Not yet: depth/stencil formats aren't given to the pipeline (to check
-    whether `MTL4RenderPipelineDescriptor` wants them), format support isn't
-    reported (validation will reject graphics pipelines on Metal until it
-    is), no pipeline cache.
+  - `MTL4RenderPipelineDescriptor` has no depth/stencil formats (checked
+    2026-12-08): Metal 4 takes them from the render pass.
+  - Not yet: no pipeline cache.
 
 - **2026-12-08, textures and formats** (`MetalTexture.mm`,
   `MetalDescriptors.mm`, `MetalFormats.mm`):
@@ -257,6 +256,32 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   - To check on a Mac: whether the view pool needs residency; buffer copy
     image strides for non-3D textures (0 is passed); typed buffer views'
     row length.
+
+- **2026-12-08, render passes and draws** (`MetalRendering.mm`):
+  - Each `beginRendering` ends the compute encoder and opens one
+    `MTL4RenderCommandEncoder` from an `MTL4RenderPassDescriptor`, with
+    `Suspending` / `Resuming` options for split passes. It binds the
+    command buffer's argument table to the vertex and fragment stages,
+    applies barriers held for it, and sets the full viewport and scissor.
+  - Attachment views are texture views of exactly their mip and layers,
+    rendered from level 0, slice 0 (cube faces as 2D layers). 3D textures
+    have no 2D views, so their passes name the level and depth plane.
+  - State D3D12 and Vulkan keep across passes (blend constant, stencil
+    reference, bound pipeline) is set again on each new encoder. A draw
+    sets the pipeline with its depth/stencil and rasterizer state when it
+    changed, then flushes push constants.
+  - Vertex buffers are argument table entries from index 3, with
+    `setAddress:attributeStride:atIndex:`; the table has room for 31
+    buffers. The index buffer is kept and passed with each indexed draw;
+    `firstIndex` offsets its address (Metal 4 has no index start).
+  - Indirect draws: one Metal call each (`multiDrawIndirect` is false).
+  - `resolveTexture` is a render pass with no draws (see Decision);
+    `BarrierSync::Resolve` maps to the fragment stage.
+  - Not yet: depth bounds (Metal has a depth bounds test on Apple10;
+    `depthBounds` stays false until it is wired up), queries.
+  - To check on a Mac: layered rendering into 3D textures from a depth
+    plane above 0; texture views of the same format without
+    `PixelFormatView` usage.
 
 ## Testing
 
