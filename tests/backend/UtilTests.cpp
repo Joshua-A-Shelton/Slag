@@ -127,7 +127,19 @@ void testDeferredDestroyer(slag::Backend backend)
         slag::QueryPool* pool = device->createQueryPool({.count = 4}).value();
         slag::CommandBuffer* commandBuffer = device->createCommandBuffer({}).value();
         slag::Semaphore* extra = device->createSemaphore({}).value();
-        REQUIRE((texture && view && block && placed && buffer && pool && commandBuffer && extra));
+        // One check per object, with the errors so far, so a failure says which.
+        for (const std::string& error : messages.errors)
+        {
+            MESSAGE(error);
+        }
+        REQUIRE(texture);
+        REQUIRE(view);
+        REQUIRE(block);
+        REQUIRE(placed);
+        REQUIRE(buffer);
+        REQUIRE(pool);
+        REQUIRE(commandBuffer);
+        REQUIRE(extra);
         int64_t created = counter.live;
         CHECK(created > baseline);
 

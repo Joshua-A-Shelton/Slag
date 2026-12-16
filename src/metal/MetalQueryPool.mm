@@ -216,13 +216,17 @@ uint64_t timestampFrequency(const CommandQueueCommon* queue)
 
 // One calibration for the device, the same for every queue (as on Vulkan).
 // Metal's CPU timestamp is mach absolute time in nanoseconds, the clock
-// std::chrono::steady_clock reads on Apple platforms.
+// std::chrono::steady_clock reads on Apple platforms. Its GPU timestamp is
+// in nanoseconds too, not the counter heap's ticks (queryTimestampFrequency,
+// 24 MHz on an M1 Pro), so it's converted to ticks (seen 2026-12-15).
 Result<TimestampCalibration> calibrateTimestamps(const CommandQueueCommon* queue)
 {
+    id<MTLDevice> device = static_cast<GraphicsDeviceImpl*>(queue->device)->device;
     MTLTimestamp cpu = 0;
     MTLTimestamp gpu = 0;
-    [static_cast<GraphicsDeviceImpl*>(queue->device)->device sampleTimestamps:&cpu gpuTimestamp:&gpu];
-    return TimestampCalibration{gpu, cpu};
+    [device sampleTimestamps:&cpu gpuTimestamp:&gpu];
+    unsigned __int128 ticks = static_cast<unsigned __int128>(gpu) * [device queryTimestampFrequency] / 1'000'000'000u;
+    return TimestampCalibration{static_cast<uint64_t>(ticks), cpu};
 }
 
 } // namespace slag::metal

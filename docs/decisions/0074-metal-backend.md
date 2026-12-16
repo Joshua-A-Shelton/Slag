@@ -416,3 +416,34 @@ buffers (both wait on the shader path's layout question), and indirect
 draws with a GPU count (`multiDrawIndirect` is false). Swapchains have no
 backend test on any backend; the samples, run with `--backend metal`,
 cover them.
+
+### First run on Apple silicon (2026-12-15, commit 3aa006c)
+
+An M1 Pro, macOS 26.7, Xcode 27.3, through `tools/run-mac-tests.sh`:
+103 of 112 tests passed in debug, 99 of 107 in release. Every test not
+listed below passed, including the "To check on a Mac" notes they cover.
+
+- **Vertex buffer strides.** The argument tables lacked
+  `supportAttributeStrides`, so `setAddress:attributeStride:atIndex:`
+  wrote past them (Metal doesn't check). The textured scene test got wrong
+  vertices, and the three samples that bind vertex buffers (triangle,
+  textured_quad, render_graph) crashed with heap corruption ("memory
+  corruption of free block"); the three that don't passed. Fixed; to
+  confirm on the next run.
+- **Depth-stencil labels.** `MTLDepthStencilDescriptor` asserts on a nil
+  label, which pipelines without a debug name set; four render tests
+  aborted. Fixed.
+- **Timestamp calibration.** `sampleTimestamps` gives the GPU time in
+  nanoseconds, not counter heap ticks (24 MHz here), so calibrations were
+  41.7 times too large. Converted to ticks. Fixed.
+- **Timestamp resolves run before their timestamps.**
+  `resolveCounterHeap` reads the heap before a command buffer
+  `writeTimestampIntoHeap` after a copy has landed: the first round
+  resolved 0 for its end timestamp, and the next round resolved the
+  previous round's. The resolve's fence covers encoder work only. Open:
+  encoder timestamps are ordered by the fence, but a user report says a
+  compute encoder's timestamp with no work before it stays 0
+  (developer.apple.com/forums/thread/835743). Needs an experiment on a Mac.
+- **DeferredDestroyer test:** one of its objects isn't created on Metal.
+  The test now checks each object and prints the errors, so the next run
+  says which.

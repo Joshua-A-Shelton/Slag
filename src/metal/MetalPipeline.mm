@@ -433,7 +433,10 @@ Result<PipelineCommon*> createGraphicsPipeline(GraphicsDeviceCommon* common, con
             depthStencilDesc.frontFaceStencil = toStencil(state.front, state);
             depthStencilDesc.backFaceStencil = toStencil(state.back, state);
         }
-        depthStencilDesc.label = label(desc.debugName);
+        if (NSString* name = label(desc.debugName))
+        {
+            depthStencilDesc.label = name; // a nil label is an assertion failure here, unlike on pipelines
+        }
         pipeline->depthStencil = [device.device newDepthStencilStateWithDescriptor:depthStencilDesc];
         pipeline->depthBoundsTest = state.depthBoundsTest;
         if (!pipeline->depthStencil)

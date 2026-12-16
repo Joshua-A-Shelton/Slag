@@ -28,6 +28,8 @@ this list.
 - **`ShaderStage::entryPoint` defaults to `"main"`** (ADR 0074), a name
   Metal reserves. For 2.0: keep the default (Metal shaders must name their
   entry points), change it, or drop it.
+- **Metal timestamp resolves race their timestamps** (ADR 0074, "First run
+  on Apple silicon"): find an ordering that holds, on a Mac, before 2.0.
 - **Buffer layouts on Metal** (ADR 0074, "shader path"): Slang's Metal
   output packs constant buffers differently from D3D12 (a `float3` takes 16
   bytes). Run the buffer layout tests on a Mac, then decide between shader

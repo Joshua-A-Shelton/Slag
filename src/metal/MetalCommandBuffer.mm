@@ -232,6 +232,10 @@ Result<CommandBufferCommon*> createCommandBuffer(GraphicsDeviceCommon* common, c
         commandBuffer->commandBuffer = [device.device newCommandBuffer];
         MTL4ArgumentTableDescriptor* tableDesc = [MTL4ArgumentTableDescriptor new];
         tableDesc.maxBufferBindCount = vertexBufferBase + limits::maxVertexBufferSlots;
+        // Vertex buffers carry their strides (ADR 0038). Without this,
+        // setAddress:attributeStride:atIndex: writes past the table, which
+        // Metal doesn't check: wrong vertices and heap corruption on a Mac.
+        tableDesc.supportAttributeStrides = YES;
         commandBuffer->arguments = [device.device newArgumentTableWithDescriptor:tableDesc error:&error];
         commandBuffer->queryFence = [device.device newFence];
         if (!commandBuffer->allocator || !commandBuffer->commandBuffer || !commandBuffer->arguments ||
