@@ -124,6 +124,22 @@ struct RenderGraphDesc
     AllocatorCallbacks allocatorCallbacks;    // the graph's own CPU memory
     DebugMessageFn messageCallback = nullptr; // usage errors; null: stderr
     void* messageUserData = nullptr;
+    // Times each graphics and compute pass on the GPU (ADR 0075): passTimings.
+    // Needs GraphicsDeviceCapabilities::timestampCalibration; without it the
+    // graph reports so and times nothing. Copy-queue passes aren't timed.
+    bool timePasses = false;
+};
+
+// When a pass ran on the GPU (ADR 0075), in nanoseconds on the CPU's
+// monotonic clock, as CommandQueue::calibrateTimestamps gives it
+// (std::chrono::steady_clock on MSVC and libstdc++). A pass's time includes
+// the barriers the graph records at its start and end.
+struct PassTiming
+{
+    const char* name = nullptr; // the graph's copy, valid until the next beginFrame
+    CommandQueueType queue = CommandQueueType::Graphics;
+    uint64_t beginNs = 0;
+    uint64_t endNs = 0;
 };
 
 // One frame at a time: beginFrame, declare resources and passes, compile,
@@ -206,6 +222,12 @@ public:
 
     // Bytes of transient memory this frame's resources share.
     uint64_t transientMemorySize() const;
+
+    // From beginFrame on: the timed passes of the frame that last used this
+    // frame slot, which beginFrame waited for, in declaration order. Empty
+    // without RenderGraphDesc::timePasses, and until framesInFlight frames
+    // have been executed.
+    std::span<const PassTiming> passTimings() const;
 
     RenderGraph(const RenderGraph&) = delete;
     RenderGraph& operator=(const RenderGraph&) = delete;

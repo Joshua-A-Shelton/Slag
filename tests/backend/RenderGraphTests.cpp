@@ -6,6 +6,7 @@
 
 #include <slag/rendergraph/RenderGraph.h>
 
+#include <chrono>
 #include <cstdint>
 #include <fstream>
 #include <iterator>
@@ -62,13 +63,14 @@ struct GraphTest
         device->shutdown();
     }
 
-    slag::rendergraph::RenderGraph* createGraph(uint32_t framesInFlight = 2)
+    slag::rendergraph::RenderGraph* createGraph(uint32_t framesInFlight = 2, bool timePasses = false)
     {
         slag::Result<slag::rendergraph::RenderGraph*> created =
             slag::rendergraph::createRenderGraph({.device = device,
                                                   .framesInFlight = framesInFlight,
                                                   .messageCallback = collect,
-                                                  .messageUserData = &graphErrors});
+                                                  .messageUserData = &graphErrors,
+                                                  .timePasses = timePasses});
         REQUIRE(static_cast<bool>(created));
         graph = created.value();
         return graph;
@@ -342,6 +344,111 @@ void testQueuesAndThreads(slag::Backend backend)
         }
         CHECK(wrong == 0);
     }
+}
+
+uint64_t steadyNow()
+{
+    return static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
+            .count());
+}
+
+// Pass timing (ADR 0075): compute, graphics, and copy passes, four frames
+// with two in flight. From the third beginFrame on, passTimings holds the
+// graphics and compute passes of the frame two before, in declaration order,
+// on the CPU's clock, inside the time that frame was submitted and waited
+// for. The copy pass isn't timed.
+void testPassTimings(slag::Backend backend)
+{
+    GraphTest t(backend);
+    slag::rendergraph::RenderGraph* graph = t.createGraph(2, true);
+    if (!t.device->capabilities().timestampCalibration)
+    {
+        REQUIRE(t.graphErrors.size() == 1);
+        CHECK(t.graphErrors[0].find("timestamp calibration") != std::string::npos);
+        t.graphErrors.clear();
+    }
+    slag::Pipeline* pipeline = t.fillPipeline();
+    constexpr uint32_t count = 4096;
+    slag::Buffer* readback = t.readback(count * 4);
+    slag::GraphicsDevice* device = t.device;
+    uint64_t submitted[4] = {};
+    for (uint32_t frame = 0; frame < 4; ++frame)
+    {
+        REQUIRE(static_cast<bool>(graph->beginFrame()));
+        std::span<const slag::rendergraph::PassTiming> timings = graph->passTimings();
+        if (frame < 2 || !t.device->capabilities().timestampCalibration)
+        {
+            CHECK(timings.empty());
+        }
+        else
+        {
+            uint64_t waited = steadyNow();
+            REQUIRE(timings.size() == 3);
+            CHECK(std::string(timings[0].name) == "fill");
+            CHECK(timings[0].queue == slag::CommandQueueType::Compute);
+            CHECK(std::string(timings[1].name) == "clear");
+            CHECK(std::string(timings[2].name) == "copy");
+            // The clock calibration's error, generously.
+            constexpr uint64_t slack = 2'000'000;
+            for (const slag::rendergraph::PassTiming& timing : timings)
+            {
+                CHECK(timing.beginNs <= timing.endNs);
+                CHECK(timing.beginNs + slack >= submitted[frame - 2]);
+                CHECK(timing.endNs <= waited + slack);
+            }
+            CHECK(timings[1].queue == slag::CommandQueueType::Graphics);
+            CHECK(timings[1].endNs <= timings[2].beginNs + slack); // in order on one queue
+        }
+        slag::rendergraph::RenderGraphBuffer filled = graph->createTransientBuffer({.size = count * 4});
+        slag::rendergraph::RenderGraphBuffer copied = graph->createTransientBuffer({.size = count * 4});
+        slag::rendergraph::RenderGraphTexture target = graph->createTransientTexture2D(targetDesc);
+        slag::rendergraph::RenderGraphBuffer output = graph->importBuffer(readback);
+        graph->addPass(
+            "fill", slag::CommandQueueType::Compute,
+            [&](slag::rendergraph::PassBuilder& pass) { pass.use(filled, slag::rendergraph::Usage::ShaderWrite); },
+            [=](slag::rendergraph::PassContext& context, slag::CommandBuffer* commandBuffer) {
+                uint32_t slot = 20 + context.frameSlot();
+                device->writeRWStructuredBuffer(slot, {.buffer = context.buffer(filled), .count = count, .stride = 4});
+                commandBuffer->bindPipeline(pipeline);
+                const uint32_t push[] = {slot, count};
+                commandBuffer->pushConstants(push, sizeof(push));
+                commandBuffer->dispatch(count / 64, 1, 1);
+            });
+        graph->addPass(
+            "clear", slag::CommandQueueType::Graphics,
+            [&](slag::rendergraph::PassBuilder& pass) {
+                pass.renderTarget(target, slag::LoadOp::Clear, slag::StoreOp::Store,
+                                  {.color = {0.0f, 0.0f, 1.0f, 1.0f}});
+            },
+            [](slag::rendergraph::PassContext&, slag::CommandBuffer*) {});
+        graph->addPass(
+            "copy", slag::CommandQueueType::Graphics,
+            [&](slag::rendergraph::PassBuilder& pass) {
+                pass.use(filled, slag::rendergraph::Usage::CopySource);
+                pass.use(copied, slag::rendergraph::Usage::CopyDest);
+            },
+            [=](slag::rendergraph::PassContext& context, slag::CommandBuffer* commandBuffer) {
+                commandBuffer->copyBuffer(context.buffer(copied), 0, context.buffer(filled), 0, count * 4);
+            });
+        graph->addPass(
+            "read back", slag::CommandQueueType::Copy,
+            [&](slag::rendergraph::PassBuilder& pass) {
+                pass.use(copied, slag::rendergraph::Usage::CopySource);
+                pass.use(output, slag::rendergraph::Usage::CopyDest);
+            },
+            [=](slag::rendergraph::PassContext& context, slag::CommandBuffer* commandBuffer) {
+                commandBuffer->copyBuffer(context.buffer(output), 0, context.buffer(copied), 0, count * 4);
+            });
+        REQUIRE(static_cast<bool>(graph->compile()));
+        for (uint32_t i = 0; i < graph->passCount(); ++i)
+        {
+            REQUIRE(static_cast<bool>(graph->recordPass(i)));
+        }
+        submitted[frame] = steadyNow();
+        CHECK(static_cast<bool>(graph->execute()));
+    }
+    t.finish();
 }
 
 // A defragmentation pass run by the graph (ADR 0062, 0072): movable buffers
@@ -821,6 +928,11 @@ TEST_CASE("Vulkan: render graph - usage errors fail compile")
 {
     testErrors(slag::Backend::Vulkan);
 }
+
+TEST_CASE("Vulkan: render graph - passes timed on the GPU")
+{
+    testPassTimings(slag::Backend::Vulkan);
+}
 #endif
 
 #ifdef SLAG_BACKEND_D3D12
@@ -848,6 +960,11 @@ TEST_CASE("D3D12: render graph - usage errors fail compile")
 {
     testErrors(slag::Backend::D3D12);
 }
+
+TEST_CASE("D3D12: render graph - passes timed on the GPU")
+{
+    testPassTimings(slag::Backend::D3D12);
+}
 #endif
 
 #ifdef SLAG_BACKEND_METAL
@@ -870,5 +987,10 @@ TEST_CASE("Metal: render graph - mips, faces, layers, and slices")
 TEST_CASE("Metal: render graph - usage errors fail compile")
 {
     testErrors(slag::Backend::Metal);
+}
+
+TEST_CASE("Metal: render graph - passes timed on the GPU")
+{
+    testPassTimings(slag::Backend::Metal);
 }
 #endif

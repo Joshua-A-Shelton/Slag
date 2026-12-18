@@ -216,6 +216,10 @@ struct PassEntry
     Vector<TextureBarrier> endTextures;
     Vector<BufferBarrier> endBuffers;
     bool recorded = false;
+    // Pass timing (ADR 0075): the first of its two timestamps in its queue's
+    // pool, and, on the queue's last pass, how many queries it resolves.
+    uint32_t timestampQuery = none;
+    uint32_t resolvedQueries = 0;
 };
 
 struct CachedTexture
@@ -246,6 +250,14 @@ struct CachedBuffer
     bool used = false;
 };
 
+// A pass a slot's frame timed (ADR 0075): its name in the slot's copy.
+struct TimedPass
+{
+    uint32_t nameOffset = 0;
+    CommandQueueType queue = CommandQueueType::Graphics;
+    uint32_t query = 0;
+};
+
 // What one frame in flight owns; reused once that frame has finished.
 struct FrameSlot
 {
@@ -257,6 +269,22 @@ struct FrameSlot
     Vector<CommandBuffer*> commandBuffers[3];
     uint32_t usedCommandBuffers[3] = {};
     uint64_t waitValues[3] = {};
+    // Pass timing (ADR 0075), graphics and compute queues: the pools and
+    // results this slot's frames use, and what its last frame timed.
+    QueryPool* timestampPools[2] = {};
+    Buffer* timestampResults[2] = {};
+    uint32_t timestampCapacity[2] = {};
+    Vector<TimedPass> timedPasses;
+    Vector<char> timedNames;
+};
+
+// A queue's GPU clock against the CPU's (ADR 0075).
+struct Calibration
+{
+    uint64_t gpuTimestamp = 0;
+    uint64_t cpuNanoseconds = 0;
+    double nanosecondsPerTick = 0;
+    bool valid = false;
 };
 
 struct ArenaChunk
@@ -323,6 +351,8 @@ struct RenderGraphImpl : RenderGraph
         , submitSwapchains(&allocator)
         , defragmentMoves(&allocator)
         , defragmentLayouts(&allocator)
+        , timings(&allocator)
+        , timingNames(&allocator)
     {
         queues[0] = desc.graphicsQueue ? desc.graphicsQueue : device->commandQueue(CommandQueueType::Graphics);
         queues[1] = desc.computeQueue ? desc.computeQueue : device->commandQueue(CommandQueueType::Compute);
@@ -1005,6 +1035,180 @@ struct RenderGraphImpl : RenderGraph
     SemaphoreValue pendingCompleted;
     Vector<DefragmentationMove> defragmentMoves;
     Vector<TextureLayout> defragmentLayouts;
+
+    // Pass timing (ADR 0075).
+    bool timePasses = false;
+    uint64_t timestampMask = UINT64_MAX;
+    Calibration calibrations[2];
+    Vector<PassTiming> timings;
+    Vector<char> timingNames;
+
+    // Makes room in this slot for `count` timestamps on the queue. The slot's
+    // previous frame has finished (beginFrame), so its pool may be replaced.
+    Status reserveTimestamps(size_t q, uint32_t count)
+    {
+        FrameSlot& frame = slots[slot];
+        if (count <= frame.timestampCapacity[q])
+        {
+            return Status::Ok;
+        }
+        uint32_t capacity = 64;
+        while (capacity < count)
+        {
+            capacity *= 2;
+        }
+        device->destroy(frame.timestampPools[q]);
+        device->destroy(frame.timestampResults[q]);
+        frame.timestampPools[q] = nullptr;
+        frame.timestampResults[q] = nullptr;
+        frame.timestampCapacity[q] = 0;
+        Result<QueryPool*> pool = device->createQueryPool({.type = QueryType::Timestamp,
+                                                           .count = capacity,
+                                                           .queueType = static_cast<CommandQueueType>(q),
+                                                           .debugName = "render graph timing"});
+        if (!pool)
+        {
+            return pool.status();
+        }
+        frame.timestampPools[q] = pool.value();
+        Result<Buffer*> results = device->createBuffer({.size = uint64_t(capacity) * sizeof(uint64_t),
+                                                        .placement = Placement::automatic(MemoryKind::Readback),
+                                                        .debugName = "render graph timing"});
+        if (!results)
+        {
+            return results.status();
+        }
+        frame.timestampResults[q] = results.value();
+        frame.timestampCapacity[q] = capacity;
+        return Status::Ok;
+    }
+
+    // Gives each graphics and compute pass two timestamps, and the last pass
+    // of each queue, in submit order, the resolve of its queue's pool, so no
+    // extra submit is needed: earlier passes on a queue ran before it.
+    Status planTimestamps()
+    {
+        FrameSlot& frame = slots[slot];
+        frame.timedPasses.clear();
+        frame.timedNames.clear();
+        uint32_t counts[2] = {};
+        uint32_t last[2] = {none, none};
+        for (uint32_t b : plan.submitOrder)
+        {
+            for (uint32_t p : plan.batches[b].passes)
+            {
+                PassEntry& pass = passes[p];
+                size_t q = queueIndex(pass.queue);
+                if (q > 1)
+                {
+                    continue;
+                }
+                pass.timestampQuery = counts[q];
+                counts[q] += 2;
+                last[q] = p;
+            }
+        }
+        for (size_t q = 0; q < 2; ++q)
+        {
+            Status reserved = reserveTimestamps(q, counts[q]);
+            if (reserved != Status::Ok)
+            {
+                for (PassEntry& pass : passes)
+                {
+                    pass.timestampQuery = none;
+                    pass.resolvedQueries = 0;
+                }
+                frame.timedPasses.clear();
+                return reserved;
+            }
+            if (last[q] != none)
+            {
+                passes[last[q]].resolvedQueries = counts[q];
+            }
+        }
+        for (const PassEntry& pass : passes)
+        {
+            if (pass.timestampQuery == none)
+            {
+                continue;
+            }
+            const char* name = pass.name ? pass.name : "";
+            TimedPass timed{static_cast<uint32_t>(frame.timedNames.size()), pass.queue, pass.timestampQuery};
+            bool ok = frame.timedPasses.pushBack(timed);
+            for (const char* c = name; ok; ++c)
+            {
+                ok = frame.timedNames.pushBack(*c);
+                if (*c == '\0')
+                {
+                    break;
+                }
+            }
+            if (!ok)
+            {
+                return Status::OutOfHostMemory;
+            }
+        }
+        return Status::Ok;
+    }
+
+    // The CPU time of a GPU timestamp: signed, since a timestamp may come
+    // before the calibration it is measured from.
+    uint64_t toNanoseconds(const Calibration& calibration, uint64_t timestamp) const
+    {
+        uint64_t delta = (timestamp - calibration.gpuTimestamp) & timestampMask;
+        int64_t signedDelta = static_cast<int64_t>(delta);
+        if (timestampMask != UINT64_MAX && delta > (timestampMask >> 1))
+        {
+            signedDelta = static_cast<int64_t>(delta) - static_cast<int64_t>(timestampMask) - 1;
+        }
+        double nanoseconds = static_cast<double>(signedDelta) * calibration.nanosecondsPerTick;
+        return calibration.cpuNanoseconds + static_cast<uint64_t>(static_cast<int64_t>(nanoseconds));
+    }
+
+    // Reads what this slot's last frame timed (it has finished), into
+    // timings. Calibrates now and then: the clocks drift apart slowly.
+    Status readTimings()
+    {
+        timings.clear();
+        timingNames.clear();
+        FrameSlot& frame = slots[slot];
+        if (frame.timedPasses.empty())
+        {
+            return Status::Ok;
+        }
+        for (size_t q = 0; q < 2; ++q)
+        {
+            if (queues[q] && (!calibrations[q].valid || frameNumber % 64 == 1))
+            {
+                Result<TimestampCalibration> calibrated = queues[q]->calibrateTimestamps();
+                if (!calibrated)
+                {
+                    return calibrated.status();
+                }
+                calibrations[q] = {calibrated.value().gpuTimestamp, calibrated.value().cpuNanoseconds,
+                                   1e9 / static_cast<double>(queues[q]->timestampFrequency()), true};
+            }
+        }
+        if (!timingNames.reserve(frame.timedNames.size()) || !timings.reserve(frame.timedPasses.size()))
+        {
+            return Status::OutOfHostMemory;
+        }
+        for (char c : frame.timedNames)
+        {
+            (void)timingNames.pushBack(c);
+        }
+        for (const TimedPass& timed : frame.timedPasses)
+        {
+            size_t q = queueIndex(timed.queue);
+            const auto* values = static_cast<const uint64_t*>(frame.timestampResults[q]->mappedData());
+            uint64_t begin = toNanoseconds(calibrations[q], values[timed.query]);
+            uint64_t end = toNanoseconds(calibrations[q], values[timed.query + 1]);
+            (void)timings.pushBack(
+                {timingNames.data() + timed.nameOffset, timed.queue, begin, end < begin ? begin : end});
+        }
+        frame.timedPasses.clear();
+        return Status::Ok;
+    }
 };
 
 namespace {
@@ -1129,6 +1333,14 @@ Result<void> RenderGraph::beginFrame()
             }
         }
         frame.usedCommandBuffers[q] = 0;
+    }
+    if (self->timePasses)
+    {
+        Status read = self->readTimings();
+        if (read != Status::Ok)
+        {
+            return read;
+        }
     }
     if (self->pendingPass)
     {
@@ -1571,6 +1783,8 @@ Result<void> RenderGraph::compile()
     {
         PassEntry& pass = self->passes[p];
         pass.recorded = false;
+        pass.timestampQuery = none;
+        pass.resolvedQueries = 0;
         pass.commandBuffer = self->takeCommandBuffer(pass.queue);
         if (!pass.commandBuffer || !self->convert(self->plan.passes[p].begin, pass.beginTextures, pass.beginBuffers) ||
             !self->convert(self->plan.passes[p].end, pass.endTextures, pass.endBuffers))
@@ -1623,6 +1837,14 @@ Result<void> RenderGraph::compile()
     {
         self->batchValues[b] = ++values[queueIndex(self->plan.batches[b].queue)];
     }
+    if (self->timePasses)
+    {
+        Status planned = self->planTimestamps();
+        if (planned != Status::Ok)
+        {
+            return planned;
+        }
+    }
     uint32_t epilogueBatch = none;
     for (uint32_t b = 0; b < self->plan.batches.size(); ++b)
     {
@@ -1671,6 +1893,12 @@ Result<void> RenderGraph::recordPass(uint32_t index)
         return begun;
     }
     commandBuffer->beginLabel(pass.name);
+    FrameSlot& frame = self->slots[self->slot];
+    QueryPool* timestamps = pass.timestampQuery != none ? frame.timestampPools[queueIndex(pass.queue)] : nullptr;
+    if (timestamps)
+    {
+        commandBuffer->writeTimestamp(timestamps, pass.timestampQuery);
+    }
     if (!pass.beginTextures.empty() || !pass.beginBuffers.empty())
     {
         commandBuffer->barrier({}, {pass.beginBuffers.data(), pass.beginBuffers.size()},
@@ -1712,6 +1940,15 @@ Result<void> RenderGraph::recordPass(uint32_t index)
     {
         commandBuffer->barrier({}, {pass.endBuffers.data(), pass.endBuffers.size()},
                                {pass.endTextures.data(), pass.endTextures.size()});
+    }
+    if (timestamps)
+    {
+        commandBuffer->writeTimestamp(timestamps, pass.timestampQuery + 1);
+        if (pass.resolvedQueries != 0)
+        {
+            commandBuffer->resolveQueries(timestamps, 0, pass.resolvedQueries,
+                                          frame.timestampResults[queueIndex(pass.queue)], 0);
+        }
     }
     commandBuffer->endLabel();
     pass.recorded = true;
@@ -1857,6 +2094,12 @@ std::span<const DefragmentationMove> RenderGraph::movedResources() const
     return {self->defragmentMoves.data(), self->defragmentMoves.size()};
 }
 
+std::span<const PassTiming> RenderGraph::passTimings() const
+{
+    const RenderGraphImpl* self = impl(this);
+    return {self->timings.data(), self->timings.size()};
+}
+
 uint64_t RenderGraph::transientMemorySize() const
 {
     return impl(this)->plan.transientSize;
@@ -1884,6 +2127,8 @@ Result<RenderGraph*> createRenderGraph(const RenderGraphDesc& desc)
         {
             frame.commandBuffers[q] = Vector<CommandBuffer*>(&self->allocator);
         }
+        frame.timedPasses = Vector<TimedPass>(&self->allocator);
+        frame.timedNames = Vector<char>(&self->allocator);
         if (!self->slots.pushBack(std::move(frame)))
         {
             destroy(self);
@@ -1891,6 +2136,22 @@ Result<RenderGraph*> createRenderGraph(const RenderGraphDesc& desc)
         }
     }
     self->epilogueBarriers = Vector<TextureBarrier>(&self->allocator);
+    if (desc.timePasses)
+    {
+        const GraphicsDeviceCapabilities& capabilities = desc.device->capabilities();
+        if (capabilities.timestampCalibration)
+        {
+            self->timePasses = true;
+            self->timestampMask = capabilities.timestampValidBits >= 64
+                                      ? UINT64_MAX
+                                      : (uint64_t(1) << capabilities.timestampValidBits) - 1;
+        }
+        else
+        {
+            self->report("slag::rendergraph: timePasses needs timestamp calibration, which this device lacks; "
+                         "passes aren't timed");
+        }
+    }
     for (size_t q = 0; q < 3; ++q)
     {
         if (!self->queues[q])
@@ -1938,6 +2199,11 @@ void destroy(RenderGraph* graph)
             {
                 self->device->destroy(commandBuffer);
             }
+        }
+        for (size_t q = 0; q < 2; ++q)
+        {
+            self->device->destroy(frame.timestampPools[q]);
+            self->device->destroy(frame.timestampResults[q]);
         }
     }
     for (size_t q = 0; q < 3; ++q)

@@ -414,6 +414,8 @@ sample `samples/render_graph` (ADR 0072).
 
 | `defragment(DefragmentationDesc, layoutOf)` | Requests a defragmentation pass after the frame (ADR 0072) |
 | `movedResources()` | What the last `execute`'s defragmentation pass moved |
+| `RenderGraphDesc::timePasses`, `passTimings()` | GPU pass timing (ADR 0075, settled 2026-12-17) |
+| `PassTiming` { `name`, `queue`, `beginNs`, `endNs` } | One pass's GPU time on the CPU's clock (ADR 0075) |
 
 Settled after the render graph improvements (all kept in review):
 

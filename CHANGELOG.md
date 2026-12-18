@@ -6,6 +6,10 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- Render graph pass timing: `RenderGraphDesc::timePasses` times each
+  graphics and compute pass on the GPU, and `RenderGraph::passTimings()`
+  returns a finished frame's passes on the CPU's clock (ADR 0075).
+
 - `tools/run-mac-tests.sh`: builds and runs every test on a Mac and zips
   the results to send back (ADR 0074).
 - Metal ignores pipeline cache data and saves an empty blob, relying on
