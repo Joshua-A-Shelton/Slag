@@ -47,6 +47,9 @@ struct ShaderStage {
 - If D3D12 SPIR-V needs different compiler flags than Vulkan SPIR-V, it gets
   its own format value.
 
+- `entryPoint` has to be set. It defaulted to `"main"` until 2.0, when the
+  default was dropped because Metal reserves the name (ADR 0074).
+
 ## Not chosen
 
 A single blob for the active backend (backend checks in app code), and one

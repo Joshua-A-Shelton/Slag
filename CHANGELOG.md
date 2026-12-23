@@ -59,6 +59,8 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Changed
 
+- `ShaderStage::entryPoint` has no default and must be set; it was
+  `"main"`, a name Metal reserves (ADRs 0036, 0074).
 - `limits::maxVertexBufferSlots` is 28 (was 32) and
   `limits::maxVertexAttributes` 31 (was 32), within Metal's limits
   (ADR 0074).

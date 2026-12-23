@@ -150,15 +150,16 @@ TEST_CASE("draws")
     const DepthStencilAttachment readOnly = {.view = depthView, .readOnlyDepth = true, .readOnlyStencil = true};
     commandBuffer->beginRendering({.colorAttachments = {&color, 1}, .depthStencilAttachment = &readOnly});
     const PixelFormat colorFormats[] = {PixelFormat::R8G8B8A8Unorm};
-    Pipeline* writesDepth = f.device
-                                ->createGraphicsPipeline({.vertex = {.binaries = f.binaries},
-                                                          .depthStencil = {.depthTest = true, .depthWrite = true},
-                                                          .colorFormats = colorFormats,
-                                                          .depthStencilFormat = PixelFormat::D32FloatS8Uint})
-                                .value();
+    Pipeline* writesDepth =
+        f.device
+            ->createGraphicsPipeline({.vertex = {.binaries = f.binaries, .entryPoint = "shaderMain"},
+                                      .depthStencil = {.depthTest = true, .depthWrite = true},
+                                      .colorFormats = colorFormats,
+                                      .depthStencilFormat = PixelFormat::D32FloatS8Uint})
+            .value();
     commandBuffer->bindPipeline(writesDepth);
     CHECK_VALIDATION(f, "the pipeline writes depth, but the pass's depth is read-only", commandBuffer->draw(3, 1));
-    GraphicsPipelineDesc stencilDesc = {.vertex = {.binaries = f.binaries},
+    GraphicsPipelineDesc stencilDesc = {.vertex = {.binaries = f.binaries, .entryPoint = "shaderMain"},
                                         .depthStencil = {.stencilTest = true},
                                         .colorFormats = colorFormats,
                                         .depthStencilFormat = PixelFormat::D32FloatS8Uint};

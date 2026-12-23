@@ -143,7 +143,7 @@ object has `userData()` / `setUserData()` (ADR 0063).
 | `GraphicsDeviceInitDesc` | `resourceHeapSize`, `samplerHeapSize`, `pipelineCacheData`, `graphicsQueueCount`, `computeQueueCount`, `copyQueueCount` |
 | Small additions | `CommandQueue::type()`, `SemaphoreDesc::initialValue`, `BufferDesc::size`, `CommandBufferDesc::queueType`, `ComputePipelineDesc::compute` |
 | Placement | `PlacementOptions` (`movable`); `Placement::automatic(kind, options)`, `Placement::placed(memoryBlock, offset)`; fields `kind`, `movable`, `memoryBlock`, `offset` |
-| Shaders | `ShaderBinary` (`format`, `data`, `size`); `ShaderStage` (`binaries`, `entryPoint`, default `"main"`) |
+| Shaders | `ShaderBinary` (`format`, `data`, `size`); `ShaderStage` (`binaries`, `entryPoint`, required) |
 | Descriptors | `StructuredBufferDescriptor` (`buffer`, `offset`, `count`, `stride`) |
 | `SubresourceRange` | `baseMip`, `mipCount`, `baseLayer`, `layerCount`, `plane`; counts default to the static constants `SubresourceRange::remainingMips` / `remainingLayers` |
 

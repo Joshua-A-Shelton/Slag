@@ -32,7 +32,7 @@ struct ShaderBinary
 struct ShaderStage
 {
     std::span<const ShaderBinary> binaries;
-    const char* entryPoint = "main";
+    const char* entryPoint = nullptr; // required; no default, as Metal reserves "main" (ADR 0074)
 };
 
 // --- Vertex input (ADR 0038) -------------------------------------------------

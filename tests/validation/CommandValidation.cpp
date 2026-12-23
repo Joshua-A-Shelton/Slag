@@ -199,12 +199,18 @@ TEST_CASE("graphics pipelines")
     auto create = [&](GraphicsPipelineDesc desc) {
         if (desc.vertex.binaries.empty() && desc.debugName == nullptr)
         {
-            desc.vertex = {.binaries = f.binaries};
+            desc.vertex = {.binaries = f.binaries, .entryPoint = "shaderMain"};
         }
         f.device->destroy(f.device->createGraphicsPipeline(desc).value());
     };
     const PixelFormat rgba[] = {PixelFormat::R8G8B8A8Unorm};
     CHECK_VALIDATION(f, "no vertex shader binaries", create({.colorFormats = rgba, .debugName = "no shaders"}));
+    CHECK_VALIDATION(f, "the vertex shader has no entry point name",
+                     create({.vertex = {.binaries = f.binaries}, .colorFormats = rgba}));
+    CHECK_VALIDATION(f, "the pixel shader has no entry point name",
+                     create({.vertex = {.binaries = f.binaries, .entryPoint = "shaderMain"},
+                             .pixel = {.binaries = f.binaries, .entryPoint = ""},
+                             .colorFormats = rgba}));
     PixelFormat nine[9];
     for (PixelFormat& format : nine)
     {
@@ -274,12 +280,16 @@ TEST_CASE("graphics pipelines")
     CHECK_VALIDATION(f, "two attributes use location 2",
                      create({.vertexInput = {.attributes = twice, .slots = slot}, .colorFormats = rgba}));
     CHECK_VALIDATION(f, "no shader binaries", (void)f.device->createComputePipeline({}));
+    CHECK_VALIDATION(f, "the compute shader has no entry point name",
+                     f.device->destroy(f.device->createComputePipeline({.compute = {.binaries = f.binaries}}).value()));
 
     ValidationFixture uninitialized(false);
     CHECK_VALIDATION(uninitialized, "is not initialized",
-                     (void)uninitialized.device->createGraphicsPipeline({.vertex = {.binaries = f.binaries}}));
+                     (void)uninitialized.device->createGraphicsPipeline(
+                         {.vertex = {.binaries = f.binaries, .entryPoint = "shaderMain"}}));
     CHECK_VALIDATION(uninitialized, "is not initialized",
-                     (void)uninitialized.device->createComputePipeline({.compute = {.binaries = f.binaries}}));
+                     (void)uninitialized.device->createComputePipeline(
+                         {.compute = {.binaries = f.binaries, .entryPoint = "shaderMain"}}));
 }
 
 TEST_CASE("submits")

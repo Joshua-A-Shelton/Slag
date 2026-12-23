@@ -158,8 +158,9 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   Findings:
   - Metal reserves `main`: Slang renames such an entry point `main_0`. Test
     compute shaders are now `computeMain`, and `slag_add_shader` refuses
-    `main` when building metallibs. `ShaderStage::entryPoint` still defaults
-    to `"main"` (docs/open-items.md).
+    `main` when building metallibs. `ShaderStage::entryPoint`'s
+    default, `"main"`, is dropped in 2.0 (owner, 2026-12-22): it has to be
+    set, which validation checks.
   - **Slang's Metal constant buffer layout isn't D3D12's.** A `float3`
     takes 16 bytes in MSL, so in `{ float4 a; float3 b; float c; }` `c` is
     at byte 32 on Metal and 28 on D3D12 and Vulkan (Slang's reflection

@@ -25,9 +25,6 @@ this list.
     `Store<T>` (`as_type<array<…>>`, to Slang; ADR 0074). The `bool` case
     is already reported as shader-slang/slang#14157.
 
-- **`ShaderStage::entryPoint` defaults to `"main"`** (ADR 0074), a name
-  Metal reserves. For 2.0: keep the default (Metal shaders must name their
-  entry points), change it, or drop it.
 - **Metal timestamp resolves race their timestamps** (ADR 0074, "First run
   on Apple silicon"): find an ordering that holds, on a Mac, before 2.0.
 - **Buffer layouts on Metal** (ADR 0074, "shader path"): Slang's Metal

@@ -567,12 +567,21 @@ FormatSupport multisampleFlag(uint32_t sampleCount)
                               : FormatSupport::None;
 }
 
+[[maybe_unused]] bool hasEntryPoint(const ShaderStage& stage)
+{
+    return stage.entryPoint != nullptr && stage.entryPoint[0] != '\0';
+}
+
 // ADRs 0037-0042.
 void validateGraphicsPipeline(GraphicsDeviceCommon* self, const GraphicsPipelineDesc& desc)
 {
     InstanceCommon* instance = self->instance;
     const char* function = "GraphicsDevice::createGraphicsPipeline";
     SLAG_VALIDATE(instance, !desc.vertex.binaries.empty(), function, "no vertex shader binaries");
+    SLAG_VALIDATE(instance, desc.vertex.binaries.empty() || hasEntryPoint(desc.vertex), function,
+                  "the vertex shader has no entry point name");
+    SLAG_VALIDATE(instance, desc.pixel.binaries.empty() || hasEntryPoint(desc.pixel), function,
+                  "the pixel shader has no entry point name");
     SLAG_VALIDATE(instance, desc.colorFormats.size() <= limits::maxColorTargets, function,
                   "%zu color targets exceed limits::maxColorTargets", desc.colorFormats.size());
     SLAG_VALIDATE(instance, desc.sampleCount == 1 || multisampleFlag(desc.sampleCount) != FormatSupport::None, function,
@@ -689,6 +698,8 @@ Result<Pipeline*> GraphicsDevice::createComputePipeline(const ComputePipelineDes
                   "device \"%s\" is not initialized", self->info.name);
     SLAG_VALIDATE(self->instance, !desc.compute.binaries.empty(), "GraphicsDevice::createComputePipeline",
                   "no shader binaries");
+    SLAG_VALIDATE(self->instance, desc.compute.binaries.empty() || hasEntryPoint(desc.compute),
+                  "GraphicsDevice::createComputePipeline", "the compute shader has no entry point name");
     if (!self->initialized)
     {
         return Status::Unsupported; // reported above; nothing to create it on

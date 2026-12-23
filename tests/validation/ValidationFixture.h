@@ -94,15 +94,15 @@ public:
     }
     slag::Pipeline* computePipeline()
     {
-        return device->createComputePipeline({.compute = {.binaries = binaries}}).value();
+        return device->createComputePipeline({.compute = {.binaries = binaries, .entryPoint = "shaderMain"}}).value();
     }
     slag::Pipeline* graphicsPipeline(slag::PixelFormat color = slag::PixelFormat::R8G8B8A8Unorm,
                                      slag::PixelFormat depth = slag::PixelFormat::Undefined, uint32_t samples = 1)
     {
         colorFormats[0] = color;
         return device
-            ->createGraphicsPipeline({.vertex = {.binaries = binaries},
-                                      .pixel = {.binaries = binaries},
+            ->createGraphicsPipeline({.vertex = {.binaries = binaries, .entryPoint = "shaderMain"},
+                                      .pixel = {.binaries = binaries, .entryPoint = "shaderMain"},
                                       .colorFormats = {colorFormats, color == slag::PixelFormat::Undefined ? 0u : 1u},
                                       .depthStencilFormat = depth,
                                       .sampleCount = samples})
