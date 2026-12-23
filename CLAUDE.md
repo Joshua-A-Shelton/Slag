@@ -399,6 +399,9 @@ The `header_check` test compiles every public header on its own, except
     clang-format), and later D3D12 backend tests on WARP. Slang, and DXC on
     Windows, are fetched pinned by SHA-256. Linux CI turns
     `SLAG_VALIDATE_SPIRV` off until runners have SPIRV-Tools 2026.3+.
+  - The macOS jobs (Apple silicon, no Metal 4 device, so GPU-free tests
+    only) run only when the workflow is started by hand: hosted Macs are
+    often unavailable, which failed whole runs (2026-12-22).
   - No self-hosted GPU runner (decided 2026-10-24, M8): Vulkan backend tests
     and samples run by hand on real GPUs (RADV on Linux; NVIDIA on Windows)
     before each release.

@@ -8,6 +8,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch: # by hand: everything, the macOS jobs included
 
 permissions:
   contents: read
@@ -104,9 +105,11 @@ jobs:
 
   # The Metal backend (ADR 0074) on Apple silicon. Hosted runners have no
   # Metal 4 device, so this builds and runs the GPU-free tests only; backend
-  # tests run by hand on a Mac.
+  # tests run by hand on a Mac. Started by hand only: GitHub is short of
+  # these machines, and a job none picks up fails the run (2026-12-22).
   macos:
     name: macOS (Apple Clang, ${{ matrix.preset }})
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     strategy:
       fail-fast: false
