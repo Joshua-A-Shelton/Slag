@@ -133,6 +133,7 @@ Result<Swapchain*> GraphicsDevice::createSwapchain(const SwapchainDesc& desc)
     swapchain->colorSpace = desc.colorSpace;
     swapchain->minImageCount = desc.minImageCount;
     swapchain->presentMode = desc.presentMode;
+    swapchain->transparent = desc.transparent;
     Status status = createViews(swapchain);
     if (status != Status::Ok)
     {
@@ -182,6 +183,14 @@ uint32_t GraphicsDevice::supportedPresentModes(const NativeWindow& window, std::
     SLAG_VALIDATE(self->instance, self->initialized, "GraphicsDevice::supportedPresentModes",
                   "device \"%s\" is not initialized", self->info.name);
     return self->initialized ? SLAG_DISPATCH(self, presentModes)(self, window, modes) : 0;
+}
+
+bool GraphicsDevice::supportsTransparentSwapchain(const NativeWindow& window) const
+{
+    auto* self = static_cast<const GraphicsDeviceCommon*>(this);
+    SLAG_VALIDATE(self->instance, self->initialized, "GraphicsDevice::supportsTransparentSwapchain",
+                  "device \"%s\" is not initialized", self->info.name);
+    return self->initialized && SLAG_DISPATCH(self, transparentSwapchain)(self, window);
 }
 
 Result<uint32_t> Swapchain::acquire()

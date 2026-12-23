@@ -119,6 +119,12 @@ Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* common, const Swa
                    "slag: GraphicsDevice::createSwapchain: D3D12 presents to Win32 windows only (ADR 0055)");
         return Status::Unsupported;
     }
+    if (desc.transparent)
+    {
+        logMessage(messageSink(&instance), MessageSeverity::Error, MessageSource::Slag,
+                   "slag: GraphicsDevice::createSwapchain: D3D12 has no transparent swapchains yet (ADR 0076)");
+        return Status::Unsupported;
+    }
     auto* swapchain = instance.allocator.create<SwapchainImpl>();
     if (!swapchain)
     {
@@ -143,7 +149,7 @@ Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* common, const Swa
     swapchainDesc.BufferCount = desc.minImageCount;
     swapchainDesc.Scaling = DXGI_SCALING_NONE; // the size must match the window (ADR 0056)
     swapchainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    swapchainDesc.AlphaMode = DXGI_ALPHA_MODE_IGNORE; // opaque only in v1
+    swapchainDesc.AlphaMode = DXGI_ALPHA_MODE_IGNORE; // ADR 0076
     swapchainDesc.Flags = swapchain->flags;
     auto* queue = static_cast<CommandQueueImpl*>(desc.queue);
     IDXGISwapChain1* swapchain1 = nullptr;
@@ -320,6 +326,12 @@ uint32_t presentModes(const GraphicsDeviceCommon* common, const NativeWindow& wi
         modes[i] = all[i];
     }
     return count;
+}
+
+// It would take a composition swapchain and DirectComposition (ADR 0076).
+bool transparentSwapchain(const GraphicsDeviceCommon*, const NativeWindow&)
+{
+    return false;
 }
 
 void setHdrMetadata(SwapchainCommon* object, const HdrMetadata& metadata)

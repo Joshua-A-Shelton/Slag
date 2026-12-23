@@ -153,6 +153,7 @@ SLAG_BACKEND_FN(uint32_t, swapchainFormats,
                 (const GraphicsDeviceCommon* device, const NativeWindow& window, std::span<SwapchainFormat> formats))
 SLAG_BACKEND_FN(uint32_t, presentModes,
                 (const GraphicsDeviceCommon* device, const NativeWindow& window, std::span<PresentMode> modes))
+SLAG_BACKEND_FN(bool, transparentSwapchain, (const GraphicsDeviceCommon* device, const NativeWindow& window))
 SLAG_BACKEND_FN(void, setHdrMetadata, (SwapchainCommon * swapchain, const HdrMetadata& metadata))
 SLAG_BACKEND_FN(void, setMaxFrameLatency, (SwapchainCommon * swapchain, uint32_t frames))
 SLAG_BACKEND_FN(Result<void>, waitForNextFrame, (SwapchainCommon * swapchain, uint64_t timeoutNs))

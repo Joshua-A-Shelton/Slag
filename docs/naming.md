@@ -433,6 +433,13 @@ Settled before tagging v1.0 (all kept in review):
 | `DebugMessage` { `severity`, `source`, `text` } | What the debug callback receives (ADR 0011); `DebugMessageFn` now takes `(const DebugMessage&, void* userData)` |
 | `swapchain->resize(width, height)` | Changes only the size (ADR 0058) |
 
+For transparent swapchains (placeholders until reviewed):
+
+| Name | Notes |
+|---|---|
+| `SwapchainDesc::transparent` | The window is composited by its images' alpha (ADR 0076) |
+| `device->supportsTransparentSwapchain(window)` | Whether that works for a window |
+
 Decided in the M9 review: the namespace is spelled out (not `rg`); `Usage`
 rather than `Access`, so it isn't confused with `BarrierAccess`; `Handle`
 rather than `Ref` (the handles were renamed `RenderGraphTexture` and

@@ -22,7 +22,8 @@ TEST_CASE("resize keeps every other setting")
     Swapchain* chain = swapchain(f, {.minImageCount = 2,
                                      .format = PixelFormat::R10G10B10A2Unorm,
                                      .colorSpace = ColorSpace::Hdr10,
-                                     .presentMode = PresentMode::Mailbox});
+                                     .presentMode = PresentMode::Mailbox,
+                                     .transparent = true});
     REQUIRE(chain);
     CHECK_NO_VALIDATION(f, REQUIRE(static_cast<bool>(chain->resize(128, 96))));
     auto* state = static_cast<SwapchainCommon*>(chain);
@@ -32,6 +33,7 @@ TEST_CASE("resize keeps every other setting")
     CHECK(state->format == PixelFormat::R10G10B10A2Unorm);
     CHECK(state->colorSpace == ColorSpace::Hdr10);
     CHECK(state->presentMode == PresentMode::Mailbox);
+    CHECK(state->transparent);
     CHECK_VALIDATION(f, "the size is 0", (void)chain->resize(0, 96));
     f.device->destroy(chain);
 }
@@ -91,6 +93,8 @@ TEST_CASE("swapchain creation and reconfiguration")
                      (void)uninitialized.device->supportedSwapchainFormats(window, {}));
     CHECK_VALIDATION(uninitialized, "is not initialized",
                      (void)uninitialized.device->supportedPresentModes(window, {}));
+    CHECK_VALIDATION(uninitialized, "is not initialized",
+                     (void)uninitialized.device->supportsTransparentSwapchain(window));
 }
 
 TEST_CASE("destroyed swapchains")

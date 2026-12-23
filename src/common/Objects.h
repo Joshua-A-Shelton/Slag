@@ -375,6 +375,7 @@ struct SwapchainCommon : Swapchain, ObjectRecord
     ColorSpace colorSpace = ColorSpace::SrgbNonlinear;
     uint32_t minImageCount = 3; // as requested, for resize
     PresentMode presentMode = PresentMode::Fifo;
+    bool transparent = false; // ADR 0076
     // Filled by the backend at create and reconfigure; common code makes the views.
     Vector<TextureCommon*> textures;
     Vector<AttachmentView*> views;     // one per image, in the swapchain format

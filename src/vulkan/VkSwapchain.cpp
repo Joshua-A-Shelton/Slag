@@ -191,6 +191,12 @@ Status buildSwapchain(GraphicsDeviceImpl& device, SwapchainImpl& swapchain, uint
         return toStatus(device, result);
     }
     const VkSurfaceCapabilitiesKHR& caps = capabilities.surfaceCapabilities;
+    if (swapchain.transparent && !(caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR))
+    {
+        logMessage(messageSink(device.instance), MessageSeverity::Error, MessageSource::Slag,
+                   "slag: the window doesn't support a transparent swapchain (ADR 0076)");
+        return Status::Unsupported;
+    }
 
     PresentMode modes[3] = {};
     uint32_t modeCount = compatibleModes(device, swapchain.surface, mode, modes);
@@ -274,8 +280,8 @@ Status buildSwapchain(GraphicsDeviceImpl& device, SwapchainImpl& swapchain, uint
         createInfo.pQueueFamilyIndices = device.sharingFamilies;
     }
     createInfo.preTransform = caps.currentTransform;
-    // Opaque only in v1 (ADR 0056).
-    createInfo.compositeAlpha = (caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
+    createInfo.compositeAlpha = swapchain.transparent ? VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR // ADR 0076
+                                : (caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
                                     ? VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR
                                     : VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;
     createInfo.presentMode = toPresentMode(mode);
@@ -421,6 +427,7 @@ Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* common, const Swa
     }
     swapchain->device = &device;
     swapchain->functions = device.functions;
+    swapchain->transparent = desc.transparent;
     swapchain->textures = Vector<TextureCommon*>(&instance.allocator);
     swapchain->views = Vector<AttachmentView*>(&instance.allocator);
     swapchain->srgbViews = Vector<AttachmentView*>(&instance.allocator);
@@ -714,6 +721,25 @@ uint32_t presentModes(const GraphicsDeviceCommon* common, const NativeWindow& wi
         }
     }
     return count;
+}
+
+bool transparentSwapchain(const GraphicsDeviceCommon* common, const NativeWindow& window)
+{
+    auto& device = *static_cast<const GraphicsDeviceImpl*>(common);
+    const InstanceImpl& instance = *static_cast<const InstanceImpl*>(device.instance);
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+    if (createSurface(instance, window, surface) != VK_SUCCESS)
+    {
+        return false;
+    }
+    VkPhysicalDeviceSurfaceInfo2KHR surfaceInfo = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SURFACE_INFO_2_KHR};
+    surfaceInfo.surface = surface;
+    VkSurfaceCapabilities2KHR capabilities = {VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_2_KHR};
+    VkResult result =
+        instance.fn.vkGetPhysicalDeviceSurfaceCapabilities2KHR(device.physicalDevice, &surfaceInfo, &capabilities);
+    instance.fn.vkDestroySurfaceKHR(instance.instance, surface, nullptr);
+    return result == VK_SUCCESS &&
+           (capabilities.surfaceCapabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR) != 0;
 }
 
 void setHdrMetadata(SwapchainCommon* object, const HdrMetadata& metadata)

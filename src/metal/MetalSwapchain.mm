@@ -74,6 +74,7 @@ Status configure(GraphicsDeviceImpl& device, SwapchainImpl& swapchain, uint32_t 
         layer.pixelFormat = toMTLPixelFormat(format);
         // Images are copy destinations too (ADR 0056).
         layer.framebufferOnly = NO;
+        layer.opaque = !swapchain.transparent; // colors are premultiplied, as Slag's are (ADR 0076)
         layer.maximumDrawableCount = imageCount;
         layer.drawableSize = CGSizeMake(width, height);
         layer.displaySyncEnabled = presentMode == PresentMode::Fifo;
@@ -177,6 +178,7 @@ Result<SwapchainCommon*> createSwapchain(GraphicsDeviceCommon* common, const Swa
     swapchain->views = Vector<AttachmentView*>(&device.instance->allocator);
     swapchain->srgbViews = Vector<AttachmentView*>(&device.instance->allocator);
     swapchain->layer = layer;
+    swapchain->transparent = desc.transparent;
     swapchain->presented = dispatch_semaphore_create(0);
     Status status = configure(device, *swapchain, desc.width, desc.height, desc.minImageCount, desc.format,
                               desc.colorSpace, desc.presentMode);
@@ -331,6 +333,11 @@ uint32_t presentModes(const GraphicsDeviceCommon*, const NativeWindow& window, s
 
 // CAEDRMetadata's HDR10 form takes H.265's mastering display colour volume
 // (D.2.28) and content light level (D.2.35) messages, big-endian.
+bool transparentSwapchain(const GraphicsDeviceCommon*, const NativeWindow& window)
+{
+    return layerOf(window) != nil;
+}
+
 void setHdrMetadata(SwapchainCommon* object, const HdrMetadata& metadata)
 {
     auto* swapchain = static_cast<SwapchainImpl*>(object);

@@ -6,6 +6,11 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- Transparent swapchains: `SwapchainDesc::transparent` lets what's behind
+  the window show through by the images' alpha, and
+  `GraphicsDevice::supportsTransparentSwapchain()` says whether a window
+  can have one. Vulkan and Metal; not yet on D3D12 (ADR 0076).
+
 - Render graph pass timing: `RenderGraphDesc::timePasses` times each
   graphics and compute pass on the GPU, and `RenderGraph::passTimings()`
   returns a finished frame's passes on the CPU's clock (ADR 0075).

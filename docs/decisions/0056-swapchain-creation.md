@@ -53,7 +53,8 @@
 
 - Usage: render target + copy destination.
 - No scaling: swapchain size must match the window.
-- **Opaque only in v1.** Transparent windows are deferred, to be revisited
+- **Opaque only in v1** (since then ADR 0076 adds transparent ones on Vulkan
+  and Metal). Transparent windows are deferred, to be revisited
   (tools and other non-game programs are valid use cases). On D3D12 they
   need a composition swapchain + DirectComposition target, with these
   trade-offs: hidden DComp objects and `Commit` calls; conflicts with other

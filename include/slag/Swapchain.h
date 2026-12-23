@@ -74,6 +74,10 @@ struct SwapchainDesc
     PixelFormat format = PixelFormat::B8G8R8A8Unorm;
     ColorSpace colorSpace = ColorSpace::SrgbNonlinear;
     PresentMode presentMode = PresentMode::Fifo; // also decides which modes present() can switch to
+    // What's behind the window shows through by the images' alpha; colors are
+    // premultiplied by it. Needs supportsTransparentSwapchain, and a window
+    // created for it. Reconfiguring keeps it (ADR 0076).
+    bool transparent = false;
     const char* debugName = nullptr;
     uint64_t userData = 0;
 };

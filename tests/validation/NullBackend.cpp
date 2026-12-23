@@ -456,6 +456,11 @@ uint32_t presentModes(const GraphicsDeviceCommon*, const NativeWindow&, std::spa
     return 1;
 }
 
+bool transparentSwapchain(const GraphicsDeviceCommon*, const NativeWindow&)
+{
+    return true;
+}
+
 void setHdrMetadata(SwapchainCommon*, const HdrMetadata&) {}
 void setMaxFrameLatency(SwapchainCommon*, uint32_t) {}
 
