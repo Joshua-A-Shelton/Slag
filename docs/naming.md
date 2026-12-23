@@ -433,7 +433,7 @@ Settled before tagging v1.0 (all kept in review):
 | `DebugMessage` { `severity`, `source`, `text` } | What the debug callback receives (ADR 0011); `DebugMessageFn` now takes `(const DebugMessage&, void* userData)` |
 | `swapchain->resize(width, height)` | Changes only the size (ADR 0058) |
 
-For transparent swapchains (placeholders until reviewed):
+For transparent swapchains (settled 2026-12-22):
 
 | Name | Notes |
 |---|---|

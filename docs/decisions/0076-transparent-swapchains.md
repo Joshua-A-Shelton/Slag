@@ -1,7 +1,8 @@
 # 0076 — Transparent swapchains
 
 **Status:** Accepted (2026-12-22), asked for by Osmium, whose own title bar
-needs rounded window corners. Names are placeholders.
+needs rounded window corners. Names are final (docs/naming.md), the
+owner's choice.
 
 ## Context
 
