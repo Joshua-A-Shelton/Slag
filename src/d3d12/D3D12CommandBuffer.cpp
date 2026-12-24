@@ -97,7 +97,9 @@ D3D12_BARRIER_LAYOUT toLayout(TextureLayout layout)
     case TextureLayout::DepthStencilWrite:
         return D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_WRITE;
     case TextureLayout::DepthStencilRead:
-        return D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_READ;
+        // DEPTH_STENCIL_READ would forbid shader reads. This one allows both,
+        // and only graphics queues can use Slag's layout.
+        return D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_GENERIC_READ;
     case TextureLayout::ShaderRead:
         return D3D12_BARRIER_LAYOUT_SHADER_RESOURCE;
     case TextureLayout::ShaderWrite:

@@ -56,7 +56,7 @@ CopySource, CopyDest, ResolveSource, ResolveDest. ShaderRead →
 | Present | `PRESENT` | `PRESENT_SRC_KHR` |
 | RenderTarget | `RENDER_TARGET` | `COLOR_ATTACHMENT_OPTIMAL` |
 | DepthStencilWrite | `DEPTH_STENCIL_WRITE` | `DEPTH_STENCIL_ATTACHMENT_OPTIMAL` |
-| DepthStencilRead | `DEPTH_STENCIL_READ` | `READ_ONLY_OPTIMAL` |
+| DepthStencilRead | `DIRECT_QUEUE_GENERIC_READ` | `READ_ONLY_OPTIMAL` |
 | ShaderRead | `SHADER_RESOURCE` | `READ_ONLY_OPTIMAL` |
 | ShaderWrite | `UNORDERED_ACCESS` | `GENERAL` |
 | CopySource / CopyDest | `COPY_SOURCE` / `COPY_DEST` | `TRANSFER_SRC/DST_OPTIMAL` |
@@ -74,7 +74,8 @@ CopySource, CopyDest, ResolveSource, ResolveDest. ShaderRead →
   compute lists support (corrected 2026-10-24; earlier text said "all other
   layouts"). Graphics: every layout. Validated.
 - D3D12 queue-specific layouts (`DIRECT_QUEUE_*`, `COMPUTE_QUEUE_*`) cut;
-  possible later optimization.
+  possible later optimization. DepthStencilRead alone uses one (see
+  "Reading depth while it is attached").
 
 ## Submit boundaries (decided 2026-10-24)
 
@@ -147,6 +148,16 @@ when shaders read it. Slag maps both ShaderRead and DepthStencilRead to
 `VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL` (core 1.3), so one texture descriptor
 works in either layout, as on D3D12. Writable texture descriptors use
 `GENERAL` (ShaderWrite).
+
+## Reading depth while it is attached (corrected 2026-12-24)
+
+DepthStencilRead lets a texture be a read-only depth attachment and be read
+by shaders in the same pass, with `DepthStencilRead | ShaderRead` access.
+It first mapped to D3D12's `DEPTH_STENCIL_READ`, which allows only
+depth/stencil access: the debug layer rejects a barrier that adds
+`SHADER_RESOURCE`. `DIRECT_QUEUE_GENERIC_READ` allows both, and only
+graphics queues can use DepthStencilRead, so nothing is lost. Measured on an
+RTX 2070 SUPER, frame times don't change.
 
 ## Mixed depth/stencil and resolves (confirmed 2026-10-24)
 

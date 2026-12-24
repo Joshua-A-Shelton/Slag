@@ -77,6 +77,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Fixed
 
+- D3D12: a texture in `DepthStencilRead` can be a depth attachment and be
+  read by shaders at once, as documented. The debug layer rejected the
+  barrier (ADR 0049).
 - `slag_add_shader` passes `-fvk-use-dx-layout` for Vulkan, as ADR 0034
   requires: Vulkan shaders it built used std140/std430 offsets, unlike
   D3D12. CLAUDE.md's list of required flags now includes it.

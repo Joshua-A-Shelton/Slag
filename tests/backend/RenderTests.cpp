@@ -975,6 +975,132 @@ void testMixedDepthStencil(slag::Backend backend)
     test.checkNoErrors();
 }
 
+// Read-only depth tested and read by the shader in one draw (ADR 0049). The
+// barrier comes straight after a depth write, so it can't be skipped, and
+// names both accesses.
+void testSampledReadOnlyDepth(slag::Backend backend)
+{
+    TestInstance test(backend);
+    slag::GraphicsDevice* device = test.firstDevice();
+    REQUIRE(device);
+    REQUIRE(static_cast<bool>(device->initialize({})));
+    {
+        ShaderFiles vertexShader("FullScreen", "vertexMain");
+        ShaderFiles pixelShader("DepthRead", "pixelMain");
+        const slag::PixelFormat colorFormats[] = {slag::PixelFormat::R8G8B8A8Unorm};
+        slag::Pipeline* pipeline =
+            device
+                ->createGraphicsPipeline(
+                    {.vertex = {.binaries = vertexShader.binaries, .entryPoint = "vertexMain"},
+                     .pixel = {.binaries = pixelShader.binaries, .entryPoint = "pixelMain"},
+                     .depthStencil = {.depthTest = true, .depthWrite = false, .depthCompareOp = slag::CompareOp::Less},
+                     .colorFormats = colorFormats,
+                     .depthStencilFormat = slag::PixelFormat::D32Float})
+                .value();
+        REQUIRE(pipeline);
+        constexpr uint32_t size = 32;
+        slag::Texture* target = device
+                                    ->createTexture2D({.format = slag::PixelFormat::R8G8B8A8Unorm,
+                                                       .width = size,
+                                                       .height = size,
+                                                       .usage = slag::TextureUsage::RenderTarget})
+                                    .value();
+        REQUIRE(target);
+        slag::Texture* depth = device
+                                   ->createTexture2D({.format = slag::PixelFormat::D32Float,
+                                                      .width = size,
+                                                      .height = size,
+                                                      .usage = slag::TextureUsage::DepthStencil})
+                                   .value();
+        REQUIRE(depth);
+        slag::AttachmentView* targetView = device->createAttachmentView({.texture = target}).value();
+        REQUIRE(targetView);
+        slag::AttachmentView* depthView = device->createAttachmentView({.texture = depth}).value();
+        REQUIRE(depthView);
+        constexpr uint32_t depthSlot = 3;
+        device->writeTexture(depthSlot, {.texture = depth});
+        slag::CopyFootprint footprint = device->copyFootprint(target, 0);
+        slag::Buffer* readback =
+            device
+                ->createBuffer(
+                    {.size = footprint.size, .placement = slag::Placement::automatic(slag::MemoryKind::Readback)})
+                .value();
+        REQUIRE(readback);
+
+        slag::CommandBuffer* commandBuffer =
+            device->createCommandBuffer({.queueType = slag::CommandQueueType::Graphics}).value();
+        REQUIRE(static_cast<bool>(commandBuffer->begin()));
+        slag::TextureBarrier toWrite[] = {{.syncBefore = slag::BarrierSync::None,
+                                           .syncAfter = slag::BarrierSync::RenderTarget,
+                                           .accessAfter = slag::BarrierAccess::RenderTarget,
+                                           .layoutBefore = slag::TextureLayout::Undefined,
+                                           .layoutAfter = slag::TextureLayout::RenderTarget,
+                                           .texture = target},
+                                          {.syncBefore = slag::BarrierSync::None,
+                                           .syncAfter = slag::BarrierSync::DepthStencil,
+                                           .accessAfter = slag::BarrierAccess::DepthStencilWrite,
+                                           .layoutBefore = slag::TextureLayout::Undefined,
+                                           .layoutAfter = slag::TextureLayout::DepthStencilWrite,
+                                           .texture = depth}};
+        commandBuffer->barrier({}, {}, toWrite);
+        slag::DepthStencilAttachment clearPass = {
+            .view = depthView, .depthLoadOp = slag::LoadOp::Clear, .clearValue = {.depth = 0.6f}};
+        commandBuffer->beginRendering({.depthStencilAttachment = &clearPass});
+        commandBuffer->endRendering();
+        slag::TextureBarrier depthToRead = {
+            .syncBefore = slag::BarrierSync::DepthStencil,
+            .syncAfter = slag::BarrierSync::DepthStencil | slag::BarrierSync::PixelShading,
+            .accessBefore = slag::BarrierAccess::DepthStencilWrite,
+            .accessAfter = slag::BarrierAccess::DepthStencilRead | slag::BarrierAccess::ShaderRead,
+            .layoutBefore = slag::TextureLayout::DepthStencilWrite,
+            .layoutAfter = slag::TextureLayout::DepthStencilRead,
+            .texture = depth};
+        commandBuffer->barrier({}, {}, {&depthToRead, 1});
+        const slag::ColorAttachment color = {.view = targetView,
+                                             .loadOp = slag::LoadOp::Clear,
+                                             .storeOp = slag::StoreOp::Store,
+                                             .clearValue = {.color = {0.0f, 0.0f, 0.0f, 1.0f}}};
+        slag::DepthStencilAttachment readPass = {.view = depthView, .readOnlyDepth = true};
+        commandBuffer->beginRendering({.colorAttachments = {&color, 1}, .depthStencilAttachment = &readPass});
+        commandBuffer->bindPipeline(pipeline);
+        commandBuffer->pushConstants(&depthSlot, sizeof(depthSlot));
+        commandBuffer->draw(3, 1);
+        commandBuffer->endRendering();
+        slag::TextureBarrier toCopy = {.syncBefore = slag::BarrierSync::RenderTarget,
+                                       .syncAfter = slag::BarrierSync::Copy,
+                                       .accessBefore = slag::BarrierAccess::RenderTarget,
+                                       .accessAfter = slag::BarrierAccess::CopySource,
+                                       .layoutBefore = slag::TextureLayout::RenderTarget,
+                                       .layoutAfter = slag::TextureLayout::CopySource,
+                                       .texture = target};
+        commandBuffer->barrier({}, {}, {&toCopy, 1});
+        commandBuffer->copyTextureToBuffer({readback, 0, footprint.rowPitch}, {.texture = target}, size, size);
+        REQUIRE(static_cast<bool>(commandBuffer->end()));
+        submitAndWait(device, commandBuffer);
+
+        const auto* pixels = static_cast<const uint8_t*>(readback->mappedData());
+        uint32_t wrong = 0;
+        for (uint32_t y = 0; y < size; ++y)
+        {
+            for (uint32_t x = 0; x < size; ++x)
+            {
+                wrong += pixels[y * footprint.rowPitch + x * 4] == 153 ? 0 : 1; // 0.6
+            }
+        }
+        CHECK(wrong == 0);
+
+        device->destroy(commandBuffer);
+        device->destroy(readback);
+        device->destroy(depthView);
+        device->destroy(targetView);
+        device->destroy(depth);
+        device->destroy(target);
+        device->destroy(pipeline);
+    }
+    device->shutdown();
+    test.checkNoErrors();
+}
+
 // Discard (ADR 0034): a full-screen triangle whose pixel shader discards
 // the left half. Vulkan needs shaderDemoteToHelperInvocation for Slang's
 // discard; checkNoErrors catches its absence.
@@ -1086,6 +1212,27 @@ TEST_CASE("D3D12: read-only depth with writable stencil")
 TEST_CASE("Metal: read-only depth with writable stencil")
 {
     testMixedDepthStencil(slag::Backend::Metal);
+}
+#endif
+
+#ifdef SLAG_BACKEND_VULKAN
+TEST_CASE("Vulkan: read-only depth tested and read by a shader")
+{
+    testSampledReadOnlyDepth(slag::Backend::Vulkan);
+}
+#endif
+
+#ifdef SLAG_BACKEND_D3D12
+TEST_CASE("D3D12: read-only depth tested and read by a shader")
+{
+    testSampledReadOnlyDepth(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: read-only depth tested and read by a shader")
+{
+    testSampledReadOnlyDepth(slag::Backend::Metal);
 }
 #endif
 
