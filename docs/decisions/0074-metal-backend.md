@@ -350,8 +350,8 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
 
 - **2026-12-08, swapchain** (`MetalSwapchain.mm`; see Decision):
   - The layer gets the device, pixel format, `drawableSize` (the
-    swapchain size), `maximumDrawableCount` (the image count, 2 or 3) and
-    `framebufferOnly = NO` (images are copy destinations). Formats:
+    swapchain size), `maximumDrawableCount` (the image count, 2 or 3; 3 for
+    more) and `framebufferOnly = NO` (images are copy destinations). Formats:
     `B8G8R8A8Unorm`, `R10G10B10A2Unorm` and `R16G16B16A16Float`;
     `R8G8B8A8Unorm` isn't a layer format. Color spaces: sRGB, ITU-R 2100
     PQ (Hdr10) and extended linear sRGB (ScRgbLinear), the HDR ones with

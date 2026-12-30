@@ -70,7 +70,7 @@ struct SwapchainDesc
     CommandQueue* queue = nullptr; // a graphics queue; the only one it presents on
     uint32_t width = 0;            // always explicit; must match the window
     uint32_t height = 0;
-    uint32_t minImageCount = 3; // 2 or 3; imageCount() gives the actual count
+    uint32_t minImageCount = 3; // 2 to 16; imageCount() gives the actual count, fewer where the window can't have more
     PixelFormat format = PixelFormat::B8G8R8A8Unorm;
     ColorSpace colorSpace = ColorSpace::SrgbNonlinear;
     PresentMode presentMode = PresentMode::Fifo; // also decides which modes present() can switch to

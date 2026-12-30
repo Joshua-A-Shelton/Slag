@@ -67,6 +67,7 @@ Status configure(GraphicsDeviceImpl& device, SwapchainImpl& swapchain, uint32_t 
                    "slag: Swapchain: Metal has no Mailbox present mode (ADR 0074)");
         return Status::Unsupported;
     }
+    imageCount = imageCount > 3 ? 3 : imageCount; // maximumDrawableCount takes 2 or 3 (ADR 0056)
     @autoreleasepool
     {
         CAMetalLayer* layer = swapchain.layer;

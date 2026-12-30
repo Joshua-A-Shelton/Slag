@@ -47,7 +47,9 @@ TEST_CASE("swapchain creation and reconfiguration")
     CHECK_VALIDATION(f, "is not a swapchain format", created({.format = PixelFormat::R32Float}));
     CHECK_VALIDATION(f, "Hdr10 needs R10G10B10A2Unorm", created({.colorSpace = ColorSpace::Hdr10}));
     CHECK_VALIDATION(f, "ScRgbLinear needs R16G16B16A16Float", created({.colorSpace = ColorSpace::ScRgbLinear}));
-    CHECK_VALIDATION(f, "minImageCount 4 is not 2 or 3", created({.minImageCount = 4}));
+    CHECK_VALIDATION(f, "minImageCount 1 is not 2 to 16", created({.minImageCount = 1}));
+    CHECK_VALIDATION(f, "minImageCount 17 is not 2 to 16", created({.minImageCount = 17}));
+    CHECK_NO_VALIDATION(f, created({.minImageCount = 16}));
     CHECK_VALIDATION(f, "swapchains present on a graphics queue",
                      created({.queue = f.device->commandQueue(CommandQueueType::Compute)}));
     CHECK_VALIDATION(f, "the size is 0",

@@ -6,6 +6,10 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Added
 
+- `SwapchainDesc::minImageCount` takes 2 to 16 instead of 2 or 3. More images
+  let Mailbox draw more frames per refresh on D3D12. Metal still has at most 3
+  (ADR 0056).
+
 - Transparent swapchains: `SwapchainDesc::transparent` lets what's behind
   the window show through by the images' alpha, and
   `GraphicsDevice::supportsTransparentSwapchain()` says whether a window

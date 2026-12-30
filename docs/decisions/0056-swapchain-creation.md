@@ -13,7 +13,12 @@
 ## Size and image count
 
 - Width/height are always explicit.
-- Image count is a minimum (2 or 3); the actual count is read after creation.
+- Image count is a minimum (2 to 16); the actual count is read after creation.
+  Amended (2026-12-29): it was 2 or 3. Windows gives an image back only at
+  the next refresh, so Mailbox on D3D12 draws one frame fewer per refresh
+  than it has images: 120 a second at 60 Hz with 3, 240 with 5. 16 is
+  D3D12's own maximum (`DXGI_MAX_SWAP_CHAIN_BUFFERS`). Vulkan keeps to the
+  surface's maximum, and Metal, whose layers have 2 or 3, uses 3 for more.
 - Vulkan raises it to the surface's minimum for every present mode the
   swapchain can switch to, queried per mode (surface_maintenance1): the
   minimum can differ by mode (RADV on Wayland: 4 for Mailbox, 3 without a

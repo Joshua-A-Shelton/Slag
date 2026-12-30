@@ -50,7 +50,9 @@ void validateSize(InstanceCommon* instance, uint32_t width, uint32_t height, uin
 {
     // Minimized windows have no size: skip rendering instead (ADR 0058).
     SLAG_VALIDATE(instance, width > 0 && height > 0, function, "the size is 0 (a minimized window?)");
-    SLAG_VALIDATE(instance, imageCount == 2 || imageCount == 3, function, "minImageCount %u is not 2 or 3", imageCount);
+    // 16 is DXGI_MAX_SWAP_CHAIN_BUFFERS (ADR 0056).
+    SLAG_VALIDATE(instance, imageCount >= 2 && imageCount <= 16, function, "minImageCount %u is not 2 to 16",
+                  imageCount);
 }
 #endif
 
