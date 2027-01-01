@@ -1,6 +1,6 @@
 # 0074 — Metal 4 backend
 
-**Status:** Accepted (2026-12-07); in development on the `metal` branch,
+**Status:** Accepted (2026-12-07); merged into `master` 2027-01-01,
 shipping with Slag 2.0. Builds on the findings in ADR 0073 and amends
 ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
 

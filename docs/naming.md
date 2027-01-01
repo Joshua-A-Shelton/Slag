@@ -449,7 +449,7 @@ own; Crucible asked); `execute` rather than `submit`; transients say so in
 their create functions. Reviewed afterwards: `defragment` kept,
 `movedResources` rather than `defragmentationMoves`.
 
-## Shader module (settled 2026-12-07; built on the `metal` branch, ADRs 0073, 0074)
+## Shader module (settled 2026-12-07; ADRs 0073, 0074)
 
 | Name | What it is |
 |---|---|

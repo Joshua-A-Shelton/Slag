@@ -1,9 +1,8 @@
 # CLAUDE.md — Slag
 
 Slag is a thin, low-level C++ abstraction over modern explicit graphics APIs.
-Primary backends: **Direct3D 12** and **Vulkan**; a **Metal 4** backend is in
-development on the `metal` branch for Slag 2.0 (ADR 0074). The architecture must leave
-room for NDA-gated console backends (PlayStation, Nintendo Switch 2), which are
+Primary backends: **Direct3D 12** and **Vulkan**; a **Metal 4** backend
+ships with Slag 2.0 (ADR 0074). The architecture must leave room for NDA-gated console backends (PlayStation, Nintendo Switch 2), which are
 **not** a priority and must never be referenced by name in public code beyond
 the backend enum and build options.
 
@@ -54,7 +53,7 @@ writing code.
 | D3D12 | Agility SDK 1.619.6 (retail; preview SDKs need Developer Mode, so never ship them) (app exports `D3D12SDKVersion`/`D3D12SDKPath` via a Slag macro), Shader Model 6.8 (ADR 0047) | **Enhanced Barriers** (required, no legacy resource-state fallback), `ResourceDescriptorHeap`/`SamplerDescriptorHeap` (SM 6.6 dynamic resources), DXGI 1.6 |
 | Vulkan | **1.4** | **`VK_EXT_descriptor_heap`** (required), plus the 1.3/1.4 core features: dynamic rendering, synchronization2, timeline semaphores, buffer device address. Known driver support (2026-10): NVIDIA 610+; AMD Windows 25.30.17.02+ (RX 7000/9000 class only); Mesa 26.2+ RADV and ANV; lavapipe unconfirmed. Older AMD GPUs on Windows use the D3D12 backend; revisit with the 1.3 fallback evaluation |
 | Vulkan fallback (maybe) | 1.3 | Only if it fits the existing API unchanged — see below |
-| Metal (2.0, `metal` branch) | Metal 4, macOS 26, Apple silicon (GPU family Apple7+) | Slot accessors from `slag.slang` in shaders (ADRs 0073, 0074) |
+| Metal (2.0) | Metal 4, macOS 26, Apple silicon (GPU family Apple7+) | Slot accessors from `slag.slang` in shaders (ADRs 0073, 0074) |
 | Console (future) | TBD | Private repos only |
 
 **Vulkan 1.3 fallback policy.** The common interface is designed against
