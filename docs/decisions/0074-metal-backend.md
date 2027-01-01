@@ -469,8 +469,8 @@ and changed:
   a 4-byte fill, a precise timestamp, and a barrier that holds later work
   until then. 0 of 270 were wrong; without the last barrier, 26 of 270. So
   on Metal a timestamp costs an encoder and a full wait between the work
-  before and after it. Not confirmed: that this also cures the zeros seen
-  on the M1 Pro.
+  before and after it. Whether this also cures the zeros seen on the M1
+  Pro is unknown: that machine is no longer available for testing.
 - **Barriers were dropped.** One recorded with a compute encoder open
   ordered only that encoder's later work, and one recorded last in a
   command buffer was discarded, though Slag's barriers order everything

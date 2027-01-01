@@ -25,9 +25,6 @@ this list.
     `Store<T>` (`as_type<array<…>>`, to Slang; ADR 0074). The `bool` case
     is already reported as shader-slang/slang#14157.
 
-- **Metal timestamps on an M1** (ADR 0074, "On an M4"): confirm that the
-  new method also cures the zeros seen on an M1 Pro.
-
 ## Still to test (no public documentation found)
 
 None for v1.0: the rest is deferred below (M8). For 2.0:
