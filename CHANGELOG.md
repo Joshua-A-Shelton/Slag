@@ -19,6 +19,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   graphics and compute pass on the GPU, and `RenderGraph::passTimings()`
   returns a finished frame's passes on the CPU's clock (ADR 0075).
 
+- `tools/make-windows-arm64-tests.ps1` packs the tests and samples to run on
+  a Windows ARM64 PC, using the new CMake option `SLAG_PORTABLE_TESTS`
+  (ADR 0070).
 - `tools/run-mac-tests.sh`: builds and runs every test on a Mac and zips
   the results to send back (ADR 0074).
 - Metal ignores pipeline cache data and saves an empty blob, relying on

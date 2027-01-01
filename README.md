@@ -31,7 +31,7 @@ Licensed under zlib (`LICENSE`).
 | D3D12 | Windows 10/11, Agility SDK 1.619.6 (fetched at configure time), Shader Model 6.8, Enhanced Barriers |
 | Vulkan | Vulkan 1.4 with `VK_EXT_descriptor_heap` and `VK_KHR_shader_untyped_pointers`: NVIDIA 610+, AMD Windows 25.30.17.02+ (RX 7000/9000), Mesa 26.2+ RADV and ANV. Older AMD GPUs on Windows use D3D12 |
 | Metal (from 2.0) | Metal 4: macOS 26+ on Apple silicon |
-| Platforms | Windows (D3D12, Vulkan), Linux (Vulkan), macOS (Metal). x64, and ARM64 on macOS; elsewhere ARM64 compiles but isn't supported |
+| Platforms | Windows (D3D12, Vulkan), Linux (Vulkan), macOS (Metal). x64, and ARM64 on macOS. ARM64 Windows isn't supported yet, because the one GPU tried (Adreno X1-85, driver 31.0.187.1) lacks Shader Model 6.8; until drivers add it, Slag runs there on the software device only. ARM64 Linux is untested |
 | Compilers | MSVC (current Visual Studio), Clang 17+, GCC 13+ |
 | Build | CMake 3.25+, Ninja; Slang 2026.18.2 for the tests' and samples' shaders (DXC too on Windows) |
 

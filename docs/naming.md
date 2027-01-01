@@ -379,6 +379,14 @@ Mac test script (settled 2026-12-08): `tools/run-mac-tests.sh` pulls,
 builds both presets, runs every test, and writes
 `slag-mac-results-<date>-<commit>.zip` to the Desktop (ADR 0074, "Testing").
 
+Windows ARM64 tests (settled 2027-01-01, ADR 0070):
+`tools/make-windows-arm64-tests.ps1` builds them on an x64 PC and writes
+`slag-windows-arm64-tests-<date>-<commit>.zip`. In it, `run-tests.cmd` starts
+`windows-arm64-run-tests.ps1`, which writes
+`slag-windows-arm64-results-<date>-<commit>.zip` to the Desktop. The CMake
+option `SLAG_PORTABLE_TESTS` makes tests and samples find their files in the
+folder they run from.
+
 ## Version macros (`slag/Version.h`, generated)
 
 `SLAG_VERSION_MAJOR`, `SLAG_VERSION_MINOR`, `SLAG_VERSION_PATCH`,

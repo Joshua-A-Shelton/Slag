@@ -16,9 +16,16 @@
 ## CPU architectures
 
 - **x64:** supported and tested on both operating systems.
-- **ARM64:** must compile; not supported or tested in v1. Whether Windows on
-  ARM or ARM64 Linux drivers meet the baseline is an open check. No
-  x86-only code without a portable fallback.
+- **ARM64:** must compile; not supported or tested in v1, except on macOS
+  (ADR 0074). Whether ARM64 Linux drivers meet the baseline is an open
+  check. No x86-only code without a portable fallback.
+- **Windows on ARM:** not supported yet, but not ruled out: it waits for GPU
+  drivers with Shader Model 6.8. On a Snapdragon X laptop (Adreno X1-85,
+  2027-01-01), every test passed on WARP except two that crash in it. The
+  GPU isn't listed: driver 31.0.187.1 has no Shader Model 6.8. That is the
+  first thing Slag checks, so the rest of the baseline is unknown there.
+  Tests for such a machine are built on an x64 PC
+  (`tools/make-windows-arm64-tests.ps1`).
 - **32-bit:** cut (64-bit pointers and GPU addresses assumed).
 - **Big-endian:** cut.
 

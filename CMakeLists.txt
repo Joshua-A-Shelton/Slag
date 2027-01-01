@@ -30,6 +30,9 @@ option(SLAG_VALIDATION "Compile Slag validation in" OFF)
 option(SLAG_DISABLE_LABELS "Strip debug labels" OFF)
 option(SLAG_BUILD_TESTS "Build Slag tests" ${PROJECT_IS_TOP_LEVEL})
 option(SLAG_BUILD_SAMPLES "Build Slag samples" ${PROJECT_IS_TOP_LEVEL})
+# For running them on another machine: they find their shaders and images in
+# the folder they run from, and the build doesn't run them (ADR 0070).
+option(SLAG_PORTABLE_TESTS "Build tests and samples that can be moved to another folder" OFF)
 option(SLAG_BUILD_RENDERGRAPH "Build the optional render graph module (ADR 0072)" ON)
 set(SLAG_EXTERNAL_BACKEND_DIRS "" CACHE STRING
     "Directories containing out-of-tree (console) backends")

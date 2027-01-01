@@ -77,3 +77,17 @@ public:
     slag::Instance* instance = nullptr;
     TestMessages messages;
 };
+
+// Some shaders crash WARP on ARM64, in the code it generates for them; the
+// same ones run on x64 WARP (ADR 0070).
+inline bool skipForArm64Warp([[maybe_unused]] const slag::GraphicsDevice* device)
+{
+#if defined(_M_ARM64)
+    if (device->info().deviceType == slag::GraphicsDeviceType::Software)
+    {
+        MESSAGE("skipped: crashes WARP on ARM64 (ADR 0070)");
+        return true;
+    }
+#endif
+    return false;
+}

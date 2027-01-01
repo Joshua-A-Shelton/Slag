@@ -139,13 +139,26 @@ namespace {
 // the ◐ entries are what this checks on real drivers (open item 16).
 void checkFormatSupport(slag::Backend backend)
 {
+    Messages messages;
     slag::InstanceDesc desc;
     desc.backend = backend;
     desc.allowSoftwareDevices = true;
+    desc.messageCallback = collect;
+    desc.messageUserData = &messages;
     slag::Result<slag::Instance*> result = slag::createInstance(desc);
+    // Why a GPU wasn't used, for machines only the logs come back from.
+    for (const std::string& message : messages.other)
+    {
+        if (message.starts_with("slag:"))
+        {
+            MESSAGE(message);
+        }
+    }
     REQUIRE(static_cast<bool>(result));
     for (slag::GraphicsDevice* device : result.value()->graphicsDevices())
     {
+        MESSAGE(device->info().name << " (" << std::string(typeName(device->info().deviceType)) << ", "
+                                    << device->info().driverVersion << ")");
         CAPTURE(std::string(device->info().name));
         CHECK(device->formatSupport(slag::PixelFormat::Undefined) == slag::FormatSupport::None);
         CHECK((device->formatSupport(slag::PixelFormat::R8G8B8A8Unorm) & slag::FormatSupport::RenderTarget) !=

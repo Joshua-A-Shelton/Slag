@@ -172,6 +172,10 @@ void testGroup(slag::Backend backend, const layout::Group& group)
     TestInstance test(backend);
     slag::GraphicsDevice* device = test.firstDevice();
     REQUIRE(device);
+    if (std::strcmp(group.name, "Matrices") == 0 && skipForArm64Warp(device))
+    {
+        return;
+    }
     REQUIRE(static_cast<bool>(device->initialize({})));
 
     const std::string base = std::string(SLAG_SHADER_DIR "/Layout") + group.name + ".computeMain";

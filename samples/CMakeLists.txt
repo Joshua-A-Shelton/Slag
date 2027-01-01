@@ -20,6 +20,9 @@ if(UNIX AND NOT APPLE)
 endif()
 
 set(SLAG_SAMPLE_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
+if(SLAG_PORTABLE_TESTS)
+    set(SLAG_SAMPLE_SHADER_DIR shaders)
+endif()
 target_compile_definitions(slag_sample_common PUBLIC "SAMPLE_SHADER_DIR=\"${SLAG_SAMPLE_SHADER_DIR}\"")
 
 function(slag_add_sample name)

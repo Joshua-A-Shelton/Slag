@@ -69,10 +69,11 @@ doesn't ship. Never weaken or complicate the API design to accommodate 1.3.
   on Apple silicon (Metal, ADR 0074). Intel Macs, Android, iOS are out of
   scope (no MoltenVK target).
 - Compilers: MSVC (current Visual Studio), Clang 17+, GCC 13+.
-- CPU architectures: x64 supported and tested. ARM64 must compile but isn't
-  supported in v1 (from 2.0 it is, on macOS), so no x86-only code without a
-  portable fallback. No
-  32-bit, no big-endian.
+- CPU architectures: x64 supported and tested. ARM64 is supported on macOS.
+  On Windows it's tested on the software device only, and isn't supported
+  until ARM64 GPU drivers have Shader Model 6.8 (Adreno X1-85 has none as of
+  driver 31.0.187.1); it isn't ruled out. On Linux it must compile. So no
+  x86-only code without a portable fallback. No 32-bit, no big-endian.
 - Versioning: semantic versioning (pre-1.0 minors may break the API). The
   CMake project version generates `slag/Version.h` (`SLAG_VERSION_MAJOR`,
   `_MINOR`, `_PATCH`, packed `SLAG_VERSION`). No stable ABI.
@@ -147,7 +148,8 @@ tests/
   validation/                  every validation check, on a null test backend (no GPU)
   backend/                     runs on every compiled backend
 shaders/                       slag.slang: slot accessors shaders import (ADRs 0073, 0074)
-tools/                         run-mac-tests.sh: builds and runs every test on a Mac, zips the results (ADR 0074)
+tools/                         run-mac-tests.sh: builds and runs every test on a Mac, zips the results (ADR 0074);
+                               make-windows-arm64-tests.ps1: packs the tests to run on an ARM64 PC (ADR 0070)
 samples/                       triangle, textured_quad, compute, bindless, multi_queue, render_graph; crash (run by hand)
 third_party/                   pinned: Vulkan-Headers, Agility SDK (ADR 0061)
 docs/                          decisions/, naming.md, open-items.md, format-support.md, milestones.md
@@ -384,7 +386,8 @@ Presets: `debug` (validation on) and `release`, Ninja, output in
 `build/<preset>/`. CMake options: `SLAG_BACKEND_D3D12` (default on for
 Windows), `SLAG_BACKEND_VULKAN` (default off on Apple platforms),
 `SLAG_BACKEND_METAL` (default on for Apple platforms; ADR 0074), `SLAG_VALIDATION`, `SLAG_DISABLE_LABELS`,
-`SLAG_BUILD_TESTS`, `SLAG_BUILD_SAMPLES`, `SLAG_BUILD_RENDERGRAPH` (the optional
+`SLAG_BUILD_TESTS`, `SLAG_BUILD_SAMPLES`, `SLAG_PORTABLE_TESTS` (tests
+that can be moved to another machine, ADR 0070), `SLAG_BUILD_RENDERGRAPH` (the optional
 `slag::rendergraph` target, ADR 0072), `SLAG_EXTERNAL_BACKEND_DIRS`.
 The `header_check` test compiles every public header on its own, except
 `native/D3D12.h`, `native/Vulkan.h` and `native/Metal.h`.

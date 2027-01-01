@@ -129,7 +129,7 @@ Hardware or toolchains Slag hasn't run on (deferred 2026-10-24, M8):
 | 20 | AMD D3D12 Enhanced Barriers and SM 6.8 on RDNA2 (RX 6000) | CLAUDE.md §3 |
 | 21 | Which GPU generations RADV's `VK_EXT_descriptor_heap` covers | CLAUDE.md §3 |
 | 23 | Descriptor-heap address-range limits; Intel values | 0028 |
-| 24 | Windows on ARM and ARM64 Linux drivers against the baseline | 0070 |
+| 24 | Windows on ARM: newer Adreno drivers for Shader Model 6.8 (none in 31.0.187.1, 2026-12), then the rest of the baseline. ARM64 Linux drivers | 0070 |
 
 Workarounds to remove when upstream fixes land:
 

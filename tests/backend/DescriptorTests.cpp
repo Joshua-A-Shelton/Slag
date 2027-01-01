@@ -666,6 +666,11 @@ TEST_CASE("D3D12: GPU-based validation reports never-written descriptors")
     slag::Instance* instance = slag::createInstance(desc).value();
     REQUIRE(instance);
     slag::GraphicsDevice* device = instance->graphicsDevices()[0];
+    if (skipForArm64Warp(device))
+    {
+        slag::destroy(instance);
+        return;
+    }
     REQUIRE(static_cast<bool>(device->initialize({})));
     std::vector<char> spirv;
     std::vector<char> dxil;
