@@ -10,6 +10,7 @@
 #include <slag/Pipeline.h>
 #include <slag/QueryPool.h>
 #include <slag/Semaphore.h>
+#include <slag/Swapchain.h>
 #include <slag/Texture.h>
 
 #ifdef SLAG_BACKEND_D3D12
@@ -20,6 +21,8 @@
 #endif
 #ifdef SLAG_BACKEND_METAL
 #include <slag/native/Metal.h> // this file builds as Objective-C++ then
+
+#import <QuartzCore/CAMetalLayer.h>
 #endif
 
 #include <cstdint>
@@ -285,5 +288,54 @@ TEST_CASE("Metal: native handles, and native commands mixed with Slag's")
                                size:count * 4];
             [encoder endEncoding];
         });
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+// On a layer without a window, which is enough to create a swapchain.
+TEST_CASE("Metal: transparent swapchains refuse R10G10B10A2Unorm")
+{
+    TestInstance test(slag::Backend::Metal);
+    slag::GraphicsDevice* device = test.firstDevice();
+    REQUIRE(device);
+    REQUIRE(static_cast<bool>(device->initialize({})));
+    CAMetalLayer* layer = [CAMetalLayer layer];
+    slag::SwapchainDesc desc;
+    desc.window.kind = slag::WindowKind::MetalLayer;
+    desc.window.window = reinterpret_cast<uint64_t>((__bridge void*)layer);
+    desc.queue = device->commandQueue(slag::CommandQueueType::Graphics);
+    desc.width = 64;
+    desc.height = 64;
+
+    // Opaque ones can use it.
+    desc.format = slag::PixelFormat::R10G10B10A2Unorm;
+    slag::Result<slag::Swapchain*> opaque = device->createSwapchain(desc);
+    REQUIRE(static_cast<bool>(opaque));
+    device->destroy(opaque.value());
+    test.checkNoErrors();
+
+    desc.transparent = true;
+    CHECK(device->createSwapchain(desc).status() == slag::Status::Unsupported);
+    CHECK(test.messages.errors.size() == 1);
+    test.messages.errors.clear();
+
+    desc.format = slag::PixelFormat::B8G8R8A8Unorm;
+    slag::Result<slag::Swapchain*> created = device->createSwapchain(desc);
+    REQUIRE(static_cast<bool>(created));
+    slag::Swapchain* swapchain = created.value();
+    CHECK(static_cast<bool>(
+        swapchain->reconfigure({.width = 64, .height = 64, .format = slag::PixelFormat::R16G16B16A16Float})));
+    test.checkNoErrors();
+
+    // A refused reconfigure leaves the swapchain as it was.
+    CHECK(swapchain->reconfigure({.width = 32, .height = 32, .format = slag::PixelFormat::R10G10B10A2Unorm}).status() ==
+          slag::Status::Unsupported);
+    CHECK(test.messages.errors.size() == 1);
+    test.messages.errors.clear();
+    CHECK((layer.pixelFormat == MTLPixelFormatRGBA16Float));
+    CHECK((layer.drawableSize.width == 64));
+    CHECK(static_cast<bool>(swapchain->resize(32, 32)));
+    device->destroy(swapchain);
+    test.checkNoErrors();
 }
 #endif

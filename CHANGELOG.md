@@ -96,6 +96,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   it (ADR 0074).
 - Metal: `CommandQueue::calibrateTimestamps` still matches
   `std::chrono::steady_clock` after the Mac has slept (ADRs 0051, 0074).
+- Metal: a transparent swapchain with `R10G10B10A2Unorm` fails with
+  `Unsupported` instead of turning opaque, as macOS ignores its alpha
+  (ADR 0076).
 - Metal: a lost device is reported after any submit, not only a queue's
   first (ADR 0074).
 - D3D12: a texture in `DepthStencilRead` can be a depth attachment and be

@@ -417,9 +417,9 @@ Mac" above; "multi-layer passes clear 3D slices and array layers" covers
 layered rendering; the pipeline cache test passes with Metal's empty blob.
 Buffer layouts that differ on Metal warn instead of failing (ADR 0034).
 Not registered: indirect draws with a GPU count (`multiDrawIndirect` is
-false). Swapchains have no
-backend test on any backend; the samples, run with `--backend metal`,
-cover them.
+false). Swapchains have only
+one backend test, for the formats a transparent one refuses on Metal (ADR
+0076); the samples, run with `--backend metal`, cover them.
 
 ### First run on Apple silicon (2026-12-15, commit 3aa006c)
 

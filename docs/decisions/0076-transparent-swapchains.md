@@ -25,7 +25,7 @@ that tools are a valid use for them.
 | | Mapping |
 |---|---|
 | Vulkan | `VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR`, if the surface has it |
-| Metal | `CAMetalLayer.opaque = NO` |
+| Metal | `CAMetalLayer.opaque = NO`; `R10G10B10A2Unorm` is refused (below) |
 | D3D12 | Not yet: always unsupported |
 
 D3D12 can do it, with `CreateSwapChainForComposition` and DirectComposition,
@@ -37,4 +37,25 @@ but at the cost listed in ADR 0056. It waits until something needs it.
 - The compositor has to blend the window, and can't skip what's behind it
   or scan the window out directly.
 - Tests: the null backend's cover the field and the query. No backend test
-  opens a window, so it's tried by hand, in Osmium. Untested on Metal.
+  opens a window, so it's tried by hand, in Osmium and on an M4 (below).
+
+## On an M4 (2027-01-01)
+
+A swapchain window over one of a known color, with the blended result read
+back, on macOS 26.6.1:
+
+| Format | Result |
+|---|---|
+| `B8G8R8A8Unorm`, also through its sRGB view and after a resize | blends |
+| `R16G16B16A16Float` | blends |
+| `R10G10B10A2Unorm` | always opaque |
+
+Blended colors match a transparent AppKit window's to within 3 of 255. macOS
+ignores the alpha of an `RGB10A2Unorm` layer without Slag too, in SDR and
+with HDR10's color space, so `createSwapchain` and `reconfigure` refuse that
+format with `Unsupported` for a transparent swapchain.
+`supportsTransparentSwapchain` stays true, as it takes only the window.
+
+Rejected: a `BGR10A2Unorm` layer, which does blend. Its red and blue are
+swapped, so it needs a new public pixel format, and 2 bits of alpha make
+rough edges.

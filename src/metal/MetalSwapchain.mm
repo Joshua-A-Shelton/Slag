@@ -61,6 +61,14 @@ Status configure(GraphicsDeviceImpl& device, SwapchainImpl& swapchain, uint32_t 
                    "slag: Swapchain: CAMetalLayer has no R8G8B8A8Unorm; use B8G8R8A8Unorm");
         return Status::Unsupported;
     }
+    // macOS composites an RGB10A2 layer as opaque, whatever its alpha.
+    if (swapchain.transparent && format == PixelFormat::R10G10B10A2Unorm)
+    {
+        logMessage(messageSink(&instance), MessageSeverity::Error, MessageSource::Slag,
+                   "slag: Swapchain: macOS ignores R10G10B10A2Unorm's alpha, so a transparent swapchain can't use it; "
+                   "use B8G8R8A8Unorm or R16G16B16A16Float (ADR 0076)");
+        return Status::Unsupported;
+    }
     if (presentMode == PresentMode::Mailbox)
     {
         logMessage(messageSink(&instance), MessageSeverity::Error, MessageSource::Slag,

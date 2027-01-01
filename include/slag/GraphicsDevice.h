@@ -208,7 +208,8 @@ public:
     uint32_t supportedSwapchainFormats(const NativeWindow& window, std::span<SwapchainFormat> formats) const;
     // Present modes the window supports: Fifo first.
     uint32_t supportedPresentModes(const NativeWindow& window, std::span<PresentMode> modes) const;
-    // Whether SwapchainDesc::transparent works for this window (ADR 0076).
+    // Whether SwapchainDesc::transparent works for this window. A format can
+    // still be refused: R10G10B10A2Unorm on Metal (ADR 0076).
     bool supportsTransparentSwapchain(const NativeWindow& window) const;
 
     // Defragmentation (ADR 0062): begin plans moves and creates their new
