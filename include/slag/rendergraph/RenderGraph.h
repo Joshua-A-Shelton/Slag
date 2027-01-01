@@ -30,7 +30,7 @@ struct RenderGraphBuffer
     uint32_t index = UINT32_MAX;
 };
 
-// The names before 1.1.0, kept until 2.0 (ADR 0070).
+// The names before 0.2.0, kept until 1.0 (ADR 0070).
 using TextureHandle [[deprecated("renamed RenderGraphTexture")]] = RenderGraphTexture;
 using BufferHandle [[deprecated("renamed RenderGraphBuffer")]] = RenderGraphBuffer;
 

@@ -15,7 +15,7 @@
 #include <type_traits>
 #include <vector>
 
-// The names before 1.1.0 still compile, deprecated, until 2.0 (ADR 0070).
+// The names before 0.2.0 still compile, deprecated, until 1.0 (ADR 0070).
 #if defined(_MSC_VER)
 #pragma warning(push)
 #pragma warning(disable : 4996)

@@ -1,7 +1,7 @@
 # 0073 — Metal backend (exploration)
 
 **Status:** Exploratory (2026-12-03). The findings below are the basis of
-ADR 0074 (2026-12-07), which brings a Metal 4 backend into scope for 2.0.
+ADR 0074 (2026-12-07), which brings a Metal 4 backend into scope for 0.3.0.
 
 ## Shader contract
 
@@ -157,7 +157,7 @@ root constant buffer at `register(b1)`, and get 128 bytes of push constants
     with load ops: discarding tile memory on Apple GPUs and silently changing
     the pass. That is emulation, which §5 rules out.
 
-## Metal as a first-class backend (a 2.0)
+## Metal as a first-class backend (0.3.0)
 
 - Scope: macOS (Apple silicon; Metal 4 APIs from macOS 26), CLAUDE.md §3
   and ADR 0070. Hosted CI can't test Metal 4 (see "Hosted runners").

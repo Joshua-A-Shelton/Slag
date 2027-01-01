@@ -2,7 +2,7 @@
 
 Slag is a thin, low-level C++ abstraction over modern explicit graphics APIs.
 Primary backends: **Direct3D 12** and **Vulkan**; a **Metal 4** backend
-ships with Slag 2.0 (ADR 0074). The architecture must leave room for NDA-gated console backends (PlayStation, Nintendo Switch 2), which are
+is included from 0.3.0 (ADR 0074). The architecture must leave room for NDA-gated console backends (PlayStation, Nintendo Switch 2), which are
 **not** a priority and must never be referenced by name in public code beyond
 the backend enum and build options.
 
@@ -53,7 +53,7 @@ writing code.
 | D3D12 | Agility SDK 1.619.6 (retail; preview SDKs need Developer Mode, so never ship them) (app exports `D3D12SDKVersion`/`D3D12SDKPath` via a Slag macro), Shader Model 6.8 (ADR 0047) | **Enhanced Barriers** (required, no legacy resource-state fallback), `ResourceDescriptorHeap`/`SamplerDescriptorHeap` (SM 6.6 dynamic resources), DXGI 1.6 |
 | Vulkan | **1.4** | **`VK_EXT_descriptor_heap`** (required), plus the 1.3/1.4 core features: dynamic rendering, synchronization2, timeline semaphores, buffer device address. Known driver support (2026-10): NVIDIA 610+; AMD Windows 25.30.17.02+ (RX 7000/9000 class only); Mesa 26.2+ RADV and ANV; lavapipe unconfirmed. Older AMD GPUs on Windows use the D3D12 backend; revisit with the 1.3 fallback evaluation |
 | Vulkan fallback (maybe) | 1.3 | Only if it fits the existing API unchanged — see below |
-| Metal (2.0) | Metal 4, macOS 26, Apple silicon (GPU family Apple7+) | Slot accessors from `slag.slang` in shaders (ADRs 0073, 0074) |
+| Metal | Metal 4, macOS 26, Apple silicon (GPU family Apple7+) | Slot accessors from `slag.slang` in shaders (ADRs 0073, 0074) |
 | Console (future) | TBD | Private repos only |
 
 **Vulkan 1.3 fallback policy.** The common interface is designed against
@@ -65,7 +65,7 @@ common interface for its sake. If the fallback can't meet that bar, it
 doesn't ship. Never weaken or complicate the API design to accommodate 1.3.
 
 - Target OSes (ADR 0070): Windows 10/11 (D3D12, Vulkan; minimum Windows 10
-  version set by the pinned Agility SDK), Linux (Vulkan); from 2.0, macOS 26+
+  version set by the pinned Agility SDK), Linux (Vulkan), macOS 26+
   on Apple silicon (Metal, ADR 0074). Intel Macs, Android, iOS are out of
   scope (no MoltenVK target).
 - Compilers: MSVC (current Visual Studio), Clang 17+, GCC 13+.
@@ -227,7 +227,7 @@ Accepted decisions live in `docs/decisions/`.
   backend-agnostic sub-allocator (ADR 0061), designed to support
   defragmentation (ADR 0062, milestone M6).
 - **Shaders are pre-compiled bytecode.** Slag accepts DXIL and SPIR-V blobs,
-  metallibs from 2.0 (ADR 0074), plus future console formats. The supported
+  metallibs (ADR 0074), plus future console formats. The supported
   toolchain is **Slang**, compiling one source to DXIL and SPIR-V with output flags that make both
   targets behave the same (ADR 0034). Vulkan SPIR-V requires
   `-capability spvDescriptorHeapEXT`,
@@ -261,7 +261,7 @@ Accepted decisions live in `docs/decisions/`.
   commands mid-stream. Slag assumes only its descriptor heaps (and, on D3D12,
   root signature) stay bound (ADR 0071).
 - Import paths for external native resources (interop with other
-  libraries, video decode, XR runtimes) come after v1.0 (ADRs 0018, 0027).
+  libraries, video decode, XR runtimes) come later (ADRs 0018, 0027).
 
 ## 7. Threading model
 

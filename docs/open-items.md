@@ -27,7 +27,7 @@ this list.
 
 ## Still to test (no public documentation found)
 
-None for v1.0: the rest is deferred below (M8). For 2.0:
+None for v1.0: the rest is deferred below (M8). For 0.3.0:
 
 - Slang's SPIR-V carries no `NonUniform` decoration for
   `NonUniformResourceIndex` through descriptor heaps (seen 2026-12-07 in the

@@ -2,7 +2,10 @@
 
 Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
-## Unreleased
+Versions restarted at 0.x on 2027-01-01, as the API is still changing.
+0.1.0 to 0.2.2 were first tagged 1.0.0 to 1.1.2 (ADR 0070).
+
+## 0.3.0 — 2027-01-01
 
 ### Added
 
@@ -41,7 +44,7 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - Backend tests are registered for Metal where the backend supports them,
   and a new test clears ranges of 3D slices and array layers on every
   backend (ADR 0074).
-- Metal 4 backend for 2.0 (ADR 0074):
+- Metal 4 backend (ADR 0074):
   `Backend::Metal`, `ShaderFormat::Metallib`, `WindowKind::MetalLayer`,
   `MetalOptions`, and `SLAG_BACKEND_METAL`.
 - `shaders/slag.slang` (`import slag;`), the slot accessors
@@ -112,7 +115,7 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - `slag_add_shader` runs spirv-val with `--scalar-block-layout`, which
   `-fvk-use-dx-layout` needs.
 
-## 1.1.2 — 2026-12-02
+## 0.2.2 — 2026-12-02
 
 ### Changed
 
@@ -123,7 +126,7 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - The default max frame latency is 1 on both backends (was 2 on Vulkan):
   the least latency by default. Set 2 for the CPU and GPU to overlap.
 
-## 1.1.1 — 2026-11-02
+## 0.2.1 — 2026-11-02
 
 ### Changed
 
@@ -131,16 +134,16 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   Vulkan 1.3) and the baseline checks it, so `discard` works as in D3D12:
   Slang compiles it to SPIR-V's demote-to-helper (ADRs 0012, 0034).
 
-## 1.1.0 — 2026-10-29
+## 0.2.0 — 2026-10-29
 
 ### Changed
 
 - The render graph's handles are renamed `RenderGraphTexture` and
   `RenderGraphBuffer`, so engines can name their own handles freely.
   `TextureHandle` and `BufferHandle` remain as `[[deprecated]]` aliases
-  until 2.0 (ADR 0070, 0072).
+  until 1.0 (ADR 0070, 0072).
 
-## 1.0.2 — 2026-10-28
+## 0.1.2 — 2026-10-28
 
 ### Changed
 
@@ -149,7 +152,7 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   `-fvk-use-dx-layout` can use D3D12's packed structured-buffer layout
   (ADRs 0012, 0034).
 
-## 1.0.1 — 2026-10-26
+## 0.1.1 — 2026-10-26
 
 ### Fixed
 
@@ -158,7 +161,7 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   mode. RADV on Wayland needs 4 images for Mailbox; asking for 3 was a
   validation error (VUID-VkSwapchainCreateInfoKHR-presentMode-02839).
 
-## 1.0.0 — 2026-10-24
+## 0.1.0 — 2026-10-24
 
 The first release: a thin C++20 abstraction over Direct3D 12 (Agility SDK
 1.619.6, Shader Model 6.8, Enhanced Barriers) and Vulkan 1.4 with

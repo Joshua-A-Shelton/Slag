@@ -1,8 +1,8 @@
 # 0074 — Metal 4 backend
 
 **Status:** Accepted (2026-12-07); merged into `master` 2027-01-01,
-shipping with Slag 2.0. Builds on the findings in ADR 0073 and amends
-ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
+shipping with Slag 0.3.0. Builds on the findings in ADR 0073 and amends
+ADR 0070 and CLAUDE.md §3 for 0.3.0. Names are final (docs/naming.md).
 
 ## Decision
 
@@ -112,11 +112,11 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   hidden temporary-file I/O, and macOS already caches compiled shaders per
   app. Rejected: archives through temporary files. Revisit if Metal gains
   in-memory archives.
-- **API changes go into 2.0 together.** Metal has no multi-draw or
+- **API changes go into 0.3.0 together.** Metal has no multi-draw or
   GPU-count indirect and a stricter split render pass rule (ADR 0073). The
   capabilities for indirect, a portable GPU-driven commands object, and
-  the split-pass tightening on every backend land in one 2.0 release with
-  the backend, not in 1.x.
+  the split-pass tightening on every backend land in one 0.3.0 release with
+  the backend, not in 0.2.x.
 
 ## Names
 
@@ -159,7 +159,7 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
   - Metal reserves `main`: Slang renames such an entry point `main_0`. Test
     compute shaders are now `computeMain`, and `slag_add_shader` refuses
     `main` when building metallibs. `ShaderStage::entryPoint`'s
-    default, `"main"`, is dropped in 2.0 (owner, 2026-12-22): it has to be
+    default, `"main"`, is dropped in 0.3.0 (owner, 2026-12-22): it has to be
     set, which validation checks.
   - **Slang's Metal constant buffer layout isn't D3D12's.** A `float3`
     takes 16 bytes in MSL, so in `{ float4 a; float3 b; float c; }` `c` is

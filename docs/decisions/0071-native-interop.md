@@ -9,7 +9,7 @@ v1.0 ships the accessors CLAUDE.md §6 promises; importing native objects
 stays deferred (ADRs 0018, 0027).
 
 - Opt-in headers: `slag/native/D3D12.h` (includes `d3d12.h` and `dxgi1_6.h`),
-  `slag/native/Vulkan.h` (includes `vulkan/vulkan.h`) and, from 2.0,
+  `slag/native/Vulkan.h` (includes `vulkan/vulkan.h`) and, from 0.3.0,
   `slag/native/Metal.h` (Objective-C++; includes `Metal/Metal.h`, ADR
   0074). Nothing else includes them. Using them puts the Agility SDK or Vulkan-Headers include
   directory on the user's path, which the `slag` target exports.

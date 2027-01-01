@@ -333,8 +333,8 @@ Grouped by purpose in lowercase namespaces inside `slag` (`limits`, `alignment`,
 | `limits::maxUniqueSamplers` | 4096 | 0033 |
 | `limits::maxColorTargets` | 8 | 0041 |
 | `limits::maxViewports` | 16 | 0037 |
-| `limits::maxVertexAttributes` | 31 (32 before 2.0) | 0038, 0074 |
-| `limits::maxVertexBufferSlots` | 28 (32 before 2.0) | 0038, 0074 |
+| `limits::maxVertexAttributes` | 31 (32 before 0.3.0) | 0038, 0074 |
+| `limits::maxVertexBufferSlots` | 28 (32 before 0.3.0) | 0038, 0074 |
 | `limits::maxAnisotropy` | 16 | 0033 |
 | `limits::maxSamplerLodBias` | 14.0f | 0033 |
 | `alignment::textureCopyOffset` | 512 | 0048 |
@@ -418,7 +418,7 @@ sample `samples/render_graph` (ADR 0072).
 | `addPass(name, queue, setup, record)` | Setup runs now; record is stored |
 | `PassBuilder`: `use(handle, Usage)`, `renderTarget(...)`, `depthStencil(...)` | Declares a pass's uses |
 | `PassContext`: `texture(handle)`, `buffer(handle)`, `frameSlot()` | Given to record functions |
-| `RenderGraphTexture`, `RenderGraphBuffer` | Frame-local handles (renamed in 1.1.0 from `TextureHandle`, `BufferHandle`, which stay as deprecated aliases until 2.0) |
+| `RenderGraphTexture`, `RenderGraphBuffer` | Frame-local handles (renamed in 0.2.0 from `TextureHandle`, `BufferHandle`, which stay as deprecated aliases until 1.0) |
 | `Usage`: `ShaderRead`, `ShaderWrite`, `CopySource`, `CopyDest`, `VertexBuffer`, `IndexBuffer`, `ConstantBuffer`, `IndirectArgument` | How a pass uses a resource |
 
 | `defragment(DefragmentationDesc, layoutOf)` | Requests a defragmentation pass after the frame (ADR 0072) |
@@ -452,7 +452,7 @@ For transparent swapchains (settled 2026-12-22):
 Decided in the M9 review: the namespace is spelled out (not `rg`); `Usage`
 rather than `Access`, so it isn't confused with `BarrierAccess`; `Handle`
 rather than `Ref` (the handles were renamed `RenderGraphTexture` and
-`RenderGraphBuffer` in 1.1.0, so engines can have texture handles of their
+`RenderGraphBuffer` in 0.2.0, so engines can have texture handles of their
 own; Crucible asked); `execute` rather than `submit`; transients say so in
 their create functions. Reviewed afterwards: `defragment` kept,
 `movedResources` rather than `defragmentationMoves`.
