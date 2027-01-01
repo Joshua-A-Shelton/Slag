@@ -389,6 +389,7 @@ builds both presets, runs every test, and writes
 | Name | What it does |
 |---|---|
 | `slag_add_shader(<target> SOURCE ENTRY STAGE)` | Compiles a Slang shader to SPIR-V / DXIL for the enabled backends (`cmake/SlagShaders.cmake`) |
+| `ALLOW_LAYOUT_DIFFERENCES` | `slag_add_shader` option: skips the check that Metal lays out constants as D3D12 does (ADR 0034) |
 | `slag_copy_agility_runtime(<target>)` | Copies the Agility SDK runtime DLLs into `D3D12\` next to an executable (`cmake/SlagDependencies.cmake`) |
 
 ## Render graph module (settled after M9)
@@ -456,6 +457,7 @@ their create functions. Reviewed afterwards: `defragment` kept,
 | `SLAG_SHADER_MODULE_DIR` | CMake variable: the folder holding `slag.slang`, for `slangc -I` |
 | `.slagmetal`, `SLAGMETAL 1` | Metal shader files (a header with compute thread group sizes, then a metallib) and their magic line (ADR 0074) |
 | `cmake/SlagMetalShader.cmake` | Writes `.slagmetal` files during the build |
+| `cmake/SlagLayoutCheck.cmake` | Compares Metal's and D3D12's constant layouts during the build (ADR 0034) |
 | `heapResource<T>(slot)`, `heapSampler<T>(slot)` | A resource or sampler from its heap slot, on every target |
 | `nonUniform(slot)` | Marks a slot that varies across threads; a stopgap until Slang supports `NonUniformResourceIndex` on Metal |
 | `SlagHeapEntry<T>`, `SlagMetalHeaps`, `slagMetalHeaps` | Metal internals; prefixed so they never collide with shader names |

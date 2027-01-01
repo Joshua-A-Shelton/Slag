@@ -599,6 +599,13 @@ TEST_CASE("D3D12: matrices in heap and root constant buffers")
 }
 #endif
 
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: matrices in heap and root constant buffers")
+{
+    testMatrixConstants(slag::Backend::Metal);
+}
+#endif
+
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: every descriptor kind reads and writes through the heaps")
 {

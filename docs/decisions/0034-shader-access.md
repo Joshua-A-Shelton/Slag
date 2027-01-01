@@ -118,13 +118,47 @@ The test's Vulkan heap checks warn instead of failing, so a fixed Slang
 shows up as the warnings going away. The row-read failure isn't reported to
 Slang yet.
 
+## Structs that read the same on Metal (2027-01-01)
+
+Metal lays out constant buffers and push constants differently from D3D12
+and Vulkan. For a struct that reads the same everywhere:
+
+- Use `float4` instead of `float3`, and `uint` instead of `bool` (in
+  structured buffers too).
+- Start `float2` at a multiple of 8 bytes, and `float4`, matrices, arrays
+  and nested structs at a multiple of 16. The same goes for `int` and
+  `uint` vectors.
+- Give array elements and nested structs sizes that are multiples of 16
+  bytes.
+- Use matrices whose columns (rows, if `row_major`) have 3 or 4 values, and
+  start whatever follows at a multiple of 16.
+
+Structured buffers otherwise match everywhere. Found by running the buffer
+layout tests on an M4: Slang follows Metal's own rules, where a `float3`
+takes 16 bytes, a `bool` 1, and arrays and structs aren't aligned to 16. Its
+data layout arguments (`ConstantBuffer<T, ScalarDataLayout>`) change nothing
+there.
+
+With the Metal backend on, `slag_add_shader` compares Slang's reflection for
+Metal and HLSL and fails the build where a member starts at another byte, an
+array's or matrix's spacing differs, or a `bool` appears
+(`cmake/SlagLayoutCheck.cmake`). A `float3` with nothing packed after it
+passes, as it reads correctly. `ALLOW_LAYOUT_DIFFERENCES` skips the check. It
+can't see constant buffers read from the resource heap, which Slang's
+reflection leaves out, or `bool`s in structured buffers; those rely on the
+rule. Projects without Metal aren't checked.
+
+Rejected: a shader wrapper that reads constants as structured buffers on
+Metal (a new way to declare them, and only part of the differences fixed);
+rewriting Slang's Metal output during the build (fragile).
+
 ## Buffer layout tests (2026-12-07)
 
-`BufferLayoutTests.cpp` reads every leaf of eleven type groups (scalars,
+`BufferLayoutTests.cpp` reads every leaf of twelve type groups (scalars,
 vectors, matrices, `row_major` matrices, arrays, matrix arrays, `row_major`
 matrix arrays, structs, nested structs, arrays of structs, arrays in
-structs; `tests/shaders/Layout*.slang`). Each group is read through every
-path a shader has to buffer data:
+structs, and a portable struct; `tests/shaders/Layout*.slang`). Each group
+is read through every path a shader has to buffer data:
 
 - heap and root constant buffers, leaf by leaf and copied whole;
 - structured buffer element 1, leaf by leaf and copied whole;
@@ -151,6 +185,7 @@ RTX 2070 SUPER (621.01) and Vulkan on RADV:
 | Copying a struct or array out of a heap constant buffer gives invalid SPIR-V ("Base in OpAccessChain must be a pointer"). Leaf-by-leaf reads work | Vulkan (compile) | `LayoutKnownFailure<group>.slang` |
 | A `row_major` matrix with a partly filled last row followed by a scalar gives overlapping offsets, which is invalid SPIR-V. Column-major is fine | Vulkan (compile) | `LayoutKnownFailureRowMajorPacking.slang` |
 | DXC crashes (access violation) on `Load<T>`/`Store<T>` of `struct { float a[3]; float2 b[2]; float c; float3 d[2]; float3x3 e[2]; }`; removing any one member avoids it | D3D12 (compile) | `LayoutKnownFailureDxcArrays.slang` |
+| Constant buffers and push constants follow Metal's layout, `bool` takes 1 byte, and `Load<T>`/`Store<T>` of bools and arrays don't compile (section above, ADR 0074) | Metal | every group but `Portable` warns on those paths |
 | A structured buffer store of a copied element moves a bool's 32-bit word unchanged, where every read gives 1 | every backend | expected behavior |
 
 The compile failures are CTest tests named "Toolchain still fails: ...",

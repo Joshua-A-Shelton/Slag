@@ -92,16 +92,42 @@ const char* knownIssue(slag::Backend backend, uint32_t vendorId, const layout::G
     {
         return "Slang drops row_major on arrays of matrices (shader-slang/slang#13390)";
     }
+    if (backend == slag::Backend::Metal && !named(group, {"Portable"}))
+    {
+        switch (path)
+        {
+        case Path::HeapLeaves:
+        case Path::HeapCopy:
+        case Path::RootLeaves:
+        case Path::RootCopy:
+        case Path::PushLeaves:
+        case Path::PushCopy:
+            return "Metal lays out constant buffers and push constants differently (ADR 0034)";
+        case Path::ByteAddressLoad:
+        case Path::ByteAddressStore:
+            if (named(group, {"Scalars", "Vectors", "Arrays", "ArraysInStructs"}))
+            {
+                return "left out on Metal: Slang casts bools and arrays there (shader-slang/slang#14157)";
+            }
+            break;
+        default:
+            if (named(group, {"Scalars", "Vectors"}))
+            {
+                return "a bool takes 1 byte on Metal (ADR 0034)";
+            }
+            break;
+        }
+    }
     const bool vulkan = backend == slag::Backend::Vulkan;
     const bool heap = path == Path::HeapLeaves || path == Path::HeapCopy;
-    if (vulkan && heap && named(group, {"Matrices", "RowMajor", "MatrixArrays"}))
+    if (vulkan && heap && named(group, {"Matrices", "RowMajor", "MatrixArrays", "Portable"}))
     {
         return "heap constant buffer matrices read wrong on Vulkan (shader-slang/slang#14541)";
     }
     const bool structured =
         path == Path::StructuredLeaves || path == Path::StructuredCopy || path == Path::StructuredStore;
     if (vulkan && vendorId == nvidiaVendorId && structured &&
-        named(group, {"Arrays", "Structs", "NestedStructs", "StructArrays"}))
+        named(group, {"Arrays", "Structs", "NestedStructs", "StructArrays", "Portable"}))
     {
         return "NVIDIA Vulkan places struct and array members of structured buffer elements at offset 0";
     }
@@ -383,5 +409,12 @@ TEST_CASE("Vulkan: buffer data layouts match D3D12's")
 TEST_CASE("D3D12: buffer data layouts")
 {
     testAllGroups(slag::Backend::D3D12);
+}
+#endif
+
+#ifdef SLAG_BACKEND_METAL
+TEST_CASE("Metal: buffer data layouts match D3D12's")
+{
+    testAllGroups(slag::Backend::Metal);
 }
 #endif

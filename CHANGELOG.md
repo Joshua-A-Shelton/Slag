@@ -61,6 +61,11 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   compute entry point's thread group size, which Metal needs at dispatch
   (ADR 0074).
 
+- `slag_add_shader` fails the build when Metal lays out a shader's push
+  constants or root constant buffer differently from D3D12 and Vulkan;
+  `ALLOW_LAYOUT_DIFFERENCES` skips the check. ADR 0034 has the rule for
+  structs that read the same everywhere.
+
 ### Changed
 
 - `ShaderStage::entryPoint` has no default and must be set; it was

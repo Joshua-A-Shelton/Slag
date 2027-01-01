@@ -11,6 +11,11 @@
 // sampler's gpuResourceID, a buffer's GPU address) whose two addresses the
 // backend binds at buffer(2); push constants are buffer(0) and the root
 // constant buffer (register b1) buffer(1).
+//
+// Metal lays out constant buffers and push constants differently. For structs
+// that read the same everywhere, use float4 instead of float3 and uint
+// instead of bool, and keep arrays, matrices and nested structs on multiples
+// of 16 bytes (the full rule: docs/decisions/0034-shader-access.md).
 module slag;
 
 // Metal accepts device pointers only to structs, so each handle is wrapped

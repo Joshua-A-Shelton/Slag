@@ -1,7 +1,8 @@
 # Compiles Slang shaders for tests, samples, and tools (ADR 0034). The library
 # itself never compiles shaders.
 #
-#   slag_add_shader(<target> SOURCE <file.slang> ENTRY <name> STAGE <compute|vertex|pixel>)
+#   slag_add_shader(<target> SOURCE <file.slang> ENTRY <name> STAGE <compute|vertex|pixel>
+#                   [ALLOW_LAYOUT_DIFFERENCES])
 #
 # Writes <name-of-source>.<entry>.spv (Vulkan backend), .dxil (D3D12 backend)
 # and .slagmetal (Metal backend: a metallib behind a header with compute
@@ -11,7 +12,10 @@
 # for Metal must use. SPIR-V is checked with spirv-val when it is available and
 # SLAG_VALIDATE_SPIRV is on (descriptor-heap SPIR-V needs SPIRV-Tools 2026.3+),
 # with scalar block layout, which Slag enables on every device and D3D12's
-# layouts need (ADR 0034).
+# layouts need (ADR 0034). With the Metal backend on, a shader whose constant
+# buffers or push constants Metal lays out differently from D3D12 and Vulkan
+# fails to build (cmake/SlagLayoutCheck.cmake, ADR 0034), unless
+# ALLOW_LAYOUT_DIFFERENCES is given.
 
 find_program(SLAG_SLANGC slangc)
 find_program(SLAG_SPIRV_VAL spirv-val)
@@ -26,6 +30,7 @@ option(SLAG_VALIDATE_SPIRV "Validate generated SPIR-V with spirv-val" ON)
 # 0044).
 # The folder holding slag.slang, for slangc's -I in shader builds of one's own.
 set(SLAG_METAL_SHADER_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/SlagMetalShader.cmake")
+set(SLAG_LAYOUT_CHECK_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/SlagLayoutCheck.cmake")
 get_filename_component(SLAG_SHADER_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}/../shaders" ABSOLUTE)
 
 set(SLAG_SLANG_SPIRV_FLAGS
@@ -40,7 +45,7 @@ set(SLAG_SLANG_SPIRV_FLAGS
 set(SLAG_SLANG_METAL_FLAGS -warnings-disable 39029)
 
 function(slag_add_shader target)
-    cmake_parse_arguments(ARG "" "SOURCE;ENTRY;STAGE" "" ${ARGN})
+    cmake_parse_arguments(ARG "ALLOW_LAYOUT_DIFFERENCES" "SOURCE;ENTRY;STAGE" "" ${ARGN})
     if(NOT ARG_SOURCE OR NOT ARG_ENTRY OR NOT ARG_STAGE)
         message(FATAL_ERROR "slag_add_shader: SOURCE, ENTRY and STAGE are required")
     endif()
@@ -108,15 +113,27 @@ function(slag_add_shader target)
         set(_metallib "${_out_dir}/${_name}.${ARG_ENTRY}.metallib")
         set(_reflection "${_out_dir}/${_name}.${ARG_ENTRY}.metal.json")
         set(_slagmetal "${_out_dir}/${_name}.${ARG_ENTRY}.slagmetal")
+        set(_layout_check)
+        if(NOT ARG_ALLOW_LAYOUT_DIFFERENCES)
+            # HLSL reflection has D3D12's layouts, and needs no DXC.
+            set(_hlsl "${_out_dir}/${_name}.${ARG_ENTRY}.layout.hlsl")
+            get_filename_component(_file "${_source}" NAME)
+            set(_layout_check
+                COMMAND "${SLAG_SLANGC}" "${_source}" -target hlsl -stage ${ARG_STAGE} -entry ${ARG_ENTRY}
+                    -I "${SLAG_SHADER_MODULE_DIR}" -reflection-json "${_hlsl}.json" -o "${_hlsl}"
+                COMMAND ${CMAKE_COMMAND} -DMETAL=${_reflection} -DHLSL=${_hlsl}.json -DSHADER=${_file}
+                    -DENTRY=${ARG_ENTRY} -P "${SLAG_LAYOUT_CHECK_SCRIPT}")
+        endif()
         add_custom_command(OUTPUT "${_slagmetal}"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${_out_dir}"
             COMMAND "${SLAG_SLANGC}" "${_source}" -target metal -stage ${ARG_STAGE} -entry ${ARG_ENTRY}
                 -I "${SLAG_SHADER_MODULE_DIR}" ${SLAG_SLANG_METAL_FLAGS} -reflection-json "${_reflection}"
                 -o "${_msl}"
+            ${_layout_check}
             COMMAND "${SLAG_XCRUN}" -sdk macosx metal -std=metal4.0 -o "${_metallib}" "${_msl}"
             COMMAND ${CMAKE_COMMAND} -DREFLECTION=${_reflection} -DMETALLIB=${_metallib} -DOUTPUT=${_slagmetal}
                 -P "${SLAG_METAL_SHADER_SCRIPT}"
-            DEPENDS "${_source}" "${_module}" "${SLAG_METAL_SHADER_SCRIPT}"
+            DEPENDS "${_source}" "${_module}" "${SLAG_METAL_SHADER_SCRIPT}" "${SLAG_LAYOUT_CHECK_SCRIPT}"
             COMMENT "Slang ${_name}.${ARG_ENTRY} -> slagmetal"
             VERBATIM)
         list(APPEND _outputs "${_slagmetal}")

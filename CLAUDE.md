@@ -108,7 +108,7 @@ doesn't ship. Never weaken or complicate the API design to accommodate 1.3.
 
 ```
 CMakeLists.txt  CMakePresets.json  .clang-format  CLAUDE.md  LICENSE  README.md  CHANGELOG.md
-cmake/                         Version.h.in, SlagDependencies.cmake, SlagShaders.cmake, SlagMetalShader.cmake
+cmake/                         Version.h.in, SlagDependencies.cmake, SlagShaders.cmake, SlagMetalShader.cmake, SlagLayoutCheck.cmake
 include/slag/
   Slag.h                       umbrella: everything except native/ and util/
   Result.h                     Result, Status
@@ -362,7 +362,10 @@ Accepted decisions live in `docs/decisions/`.
   (Slang's Metal output through Apple's `metal` compiler, behind a header
   with compute thread group sizes; ADR 0074). It adds `SLAG_SHADER_MODULE_DIR`
   (where `slag.slang` lives) to the import path; Metal shaders must read
-  resources through its accessors and can't name an entry point `main`.
+  resources through its accessors and can't name an entry point `main`. With
+  the Metal backend on, push constants and root constant buffers that Metal
+  lays out differently from D3D12 fail the build, unless
+  `ALLOW_LAYOUT_DIFFERENCES` is given (ADR 0034 has the rule to follow).
   Tested with Slang 2026.18.2.
 - Slag implements its own Vulkan loader (per-device function tables, no
   link-time dependency on `vulkan-1`), its own memory sub-allocator for both

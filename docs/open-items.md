@@ -27,13 +27,6 @@ this list.
 
 - **Metal timestamps on an M1** (ADR 0074, "On an M4"): confirm that the
   new method also cures the zeros seen on an M1 Pro.
-- **Buffer layouts on Metal** (ADR 0074, "shader path"): Slang's Metal
-  output packs constant buffers differently from D3D12 (a `float3` takes 16
-  bytes). Run the buffer layout tests on a Mac, then decide between shader
-  rules or a documented difference. A Slang change is unlikely: Slang
-  closed shader-slang/slang#4627 (this packing difference) as not
-  actionable, and declined an alignment attribute in
-  shader-slang/slang#14032.
 
 ## Still to test (no public documentation found)
 

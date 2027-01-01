@@ -40,8 +40,19 @@ slag_add_shader(slag_backend_tests SOURCE ../shaders/RootConstants.slang ENTRY c
 slag_add_shader(slag_backend_tests SOURCE ../shaders/Matrices.slang ENTRY computeMain STAGE compute)
 foreach(group Scalars Vectors Matrices RowMajor Arrays MatrixArrays RowMajorArrays Structs NestedStructs StructArrays
               ArraysInStructs)
-    slag_add_shader(slag_backend_tests SOURCE ../shaders/Layout${group}.slang ENTRY computeMain STAGE compute)
+    slag_add_shader(slag_backend_tests SOURCE ../shaders/Layout${group}.slang ENTRY computeMain STAGE compute
+        ALLOW_LAYOUT_DIFFERENCES)
 endforeach()
+slag_add_shader(slag_backend_tests SOURCE ../shaders/LayoutPortable.slang ENTRY computeMain STAGE compute)
+
+# The layout check itself (ADR 0034): needs only slangc, so it runs on every
+# platform.
+add_test(NAME "slag_add_shader reports Metal layout differences"
+    COMMAND ${CMAKE_COMMAND}
+        -DSLANGC=${SLAG_SLANGC} -DCHECK=${SLAG_LAYOUT_CHECK_SCRIPT}
+        -DSHADERS=${PROJECT_SOURCE_DIR}/tests/shaders -DMODULES=${SLAG_SHADER_MODULE_DIR}
+        -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/layout_check
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/LayoutCheckTest.cmake)
 
 # Shaders the toolchain can't build yet (ADR 0034). Each test passes while
 # compiling (or validating) fails; once it fails, the case is fixed and the

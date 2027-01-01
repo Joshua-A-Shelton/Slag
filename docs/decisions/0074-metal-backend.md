@@ -165,11 +165,12 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     takes 16 bytes in MSL, so in `{ float4 a; float3 b; float c; }` `c` is
     at byte 32 on Metal and 28 on D3D12 and Vulkan (Slang's reflection
     agrees; it has no Metal equivalent of `-fvk-use-dx-layout`). C++ structs
-    shared with shaders would read differently on Metal. The layout tests
-    will show the extent on a Mac (docs/open-items.md). Slang closed this
-    as not actionable in 2024 (shader-slang/slang#4627), and it has no plan
-    for an alignment attribute that would help (shader-slang/slang#14032),
-    so the answer likely lies on Slag's side.
+    shared with shaders would read differently on Metal. Slang closed
+    this as not actionable in 2024 (shader-slang/slang#4627), and it has no
+    plan for an alignment attribute that would help
+    (shader-slang/slang#14032). Settled 2027-01-01 with a rule for shared
+    structs and a build check (ADR 0034, "Structs that read the same on
+    Metal").
   - Slang's Metal output bit-casts `bool`s and arrays for byte address
     buffer `Load<T>` / `Store<T>` (`as_type<bool>`, `as_type<array<…>>`),
     which Apple's compiler rejects. The generator compiles each layout
@@ -413,9 +414,9 @@ Backend tests are registered for Metal wherever the backend implements
 what they use, so a run on a Mac checks the notes marked "To check on a
 Mac" above; "multi-layer passes clear 3D slices and array layers" covers
 layered rendering; the pipeline cache test passes with Metal's empty blob.
-Not registered: buffer layouts and matrices in heap and root constant
-buffers (both wait on the shader path's layout question), and indirect
-draws with a GPU count (`multiDrawIndirect` is false). Swapchains have no
+Buffer layouts that differ on Metal warn instead of failing (ADR 0034).
+Not registered: indirect draws with a GPU count (`multiDrawIndirect` is
+false). Swapchains have no
 backend test on any backend; the samples, run with `--backend metal`,
 cover them.
 

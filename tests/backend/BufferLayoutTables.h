@@ -142,6 +142,18 @@ inline constexpr Leaf arraysInStructsLeaves[] = {
     {"w.b.y", Kind::Float, 24, 12}, {"w.b.z", Kind::Float, 28, 16}, {"y", Kind::Float, 32, 20},
 };
 
+inline constexpr Leaf portableLeaves[] = {
+    {"a[0].a.x", Kind::Float, 0, 0},   {"a[0].a.y", Kind::Float, 4, 4},   {"a[0].a.z", Kind::Float, 8, 8},
+    {"a[0].a.w", Kind::Float, 12, 12}, {"a[0].b.x", Kind::Int, 16, 16},   {"a[0].b.y", Kind::Int, 20, 20},
+    {"a[0].c", Kind::Float, 24, 24},   {"a[0].d", Kind::Uint, 28, 28},    {"a[1].a.x", Kind::Float, 32, 32},
+    {"a[1].a.y", Kind::Float, 36, 36}, {"a[1].a.z", Kind::Float, 40, 40}, {"a[1].a.w", Kind::Float, 44, 44},
+    {"a[1].b.x", Kind::Int, 48, 48},   {"a[1].b.y", Kind::Int, 52, 52},   {"a[1].c", Kind::Float, 56, 56},
+    {"a[1].d", Kind::Uint, 60, 60},    {"b[0][0]", Kind::Float, 64, 64},  {"b[0][1]", Kind::Float, 80, 76},
+    {"b[0][2]", Kind::Float, 96, 88},  {"b[1][0]", Kind::Float, 68, 68},  {"b[1][1]", Kind::Float, 84, 80},
+    {"b[1][2]", Kind::Float, 100, 92}, {"b[2][0]", Kind::Float, 72, 72},  {"b[2][1]", Kind::Float, 88, 84},
+    {"b[2][2]", Kind::Float, 104, 96},
+};
+
 inline constexpr Group groups[] = {
     {"Scalars", scalarsLeaves, 4, 16, 16, true, false},
     {"Vectors", vectorsLeaves, 19, 88, 76, true, false},
@@ -154,6 +166,7 @@ inline constexpr Group groups[] = {
     {"NestedStructs", nestedStructsLeaves, 9, 60, 36, true, true},
     {"StructArrays", structArraysLeaves, 11, 64, 44, true, true},
     {"ArraysInStructs", arraysInStructsLeaves, 6, 36, 24, true, true},
+    {"Portable", portableLeaves, 25, 108, 100, true, true},
 };
 
 } // namespace layout
