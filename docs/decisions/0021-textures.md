@@ -58,26 +58,20 @@ RenderTarget and DepthStencil are mutually exclusive.
 
 ## Other rules
 
-- Mip count is explicit;
-no "0 = full chain".- MSAA : 1, 2, 4, 8 samples;
-standard sample pattern(`D3D12_STANDARD_MULTISAMPLE_PATTERN`);
-only with RenderTarget or
-    DepthStencil.- Optimal layout only.- Textures start in `UNDEFINED` layout with undefined contents(D3D12 uses
-  `CREATE_NOT_ZEROED`).- Optional optimized clear value : used by D3D12,
-    ignored by Vulkan.
+- Mip count is explicit; no "0 = full chain".
+- MSAA: 1, 2, 4, 8 samples; standard sample pattern
+  (`D3D12_STANDARD_MULTISAMPLE_PATTERN`); only with RenderTarget or
+  DepthStencil.
+- Optimal layout only.
+- Textures start in `UNDEFINED` layout with undefined contents (D3D12 uses
+  `CREATE_NOT_ZEROED`).
+- Optional optimized clear value: used by D3D12, ignored by Vulkan.
 
-    ##Cut
+## Cut
 
-`DENY_SHADER_RESOURCE`;
-transient / input attachments;
-16× MSAA;
-quality levels;
-MSAA with ShaderWrite;
-linear / row - major / standard - swizzle layouts;
-simultaneous access;
-cross - adapter;
-sampler feedback;
-`PREINITIALIZED`;
+`DENY_SHADER_RESOURCE`; transient/input attachments; 16× MSAA; quality
+levels; MSAA with ShaderWrite; linear / row-major / standard-swizzle layouts;
+simultaneous access; cross-adapter; sampler feedback; `PREINITIALIZED`;
 remaining Vulkan creation flags (Slag sets `CUBE_COMPATIBLE` and
 `2D_ARRAY_COMPATIBLE` internally where needed).
 

@@ -65,7 +65,7 @@ Slag takes precompiled DXIL and SPIR-V. Compile one Slang source to both; for
 SPIR-V, pass
 
 ```
--capability spvDescriptorHeapEXT -spirv-unified-descriptor-heap-stride -fvk-b-shift 0 0 -fvk-use-entrypoint-name
+-capability spvDescriptorHeapEXT -spirv-unified-descriptor-heap-stride -fvk-b-shift 0 0 -fvk-use-dx-layout -fvk-use-entrypoint-name
 ```
 
 so both backends see the same heaps and the root constant buffer at
