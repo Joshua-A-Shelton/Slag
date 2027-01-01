@@ -343,7 +343,8 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     entries aren't 8 bytes.
   - `timestampFrequency` is `queryTimestampFrequency`; `calibrateTimestamps`
     is `sampleTimestamps:gpuTimestamp:`, whose CPU time is Mach absolute
-    time in nanoseconds (`steady_clock` on Apple platforms).
+    time in nanoseconds plus the time asleep, which it leaves out (so it
+    matches `steady_clock` on Apple platforms; see "On an M4").
     `copyQueueTimestamps` and `timestampCalibration` are true.
   - To check on a Mac: that Counting mode gives exact sample counts; that
     the fragment-stage barrier covers visibility results; that attaching
@@ -485,5 +486,10 @@ and changed:
   only for the first commit that uses an `MTL4CommitOptions`, and Slag
   reused one per queue. Each submit now makes its own, and `shutdown()`
   waits for the handlers still to come.
+- **Calibrations drifted after sleep.** Metal's CPU timestamp is Mach
+  absolute time, which stops while the Mac sleeps, and `steady_clock`
+  doesn't: after a 30-second sleep, GPU times came out 25.7 s early.
+  `calibrateTimestamps` now adds the time asleep (`CLOCK_MONOTONIC_RAW`
+  minus `CLOCK_UPTIME_RAW`).
 - **DeferredDestroyer test:** the test's own allocator passed
   `aligned_alloc` an alignment below a pointer's, which macOS rejects.

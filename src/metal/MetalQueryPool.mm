@@ -5,6 +5,7 @@
 #include "metal/MetalBackend.h"
 
 #include <cstring>
+#include <time.h>
 
 namespace slag::metal {
 
@@ -226,8 +227,9 @@ uint64_t timestampFrequency(const CommandQueueCommon* queue)
 }
 
 // One calibration for the device, the same for every queue (as on Vulkan).
-// Metal's CPU timestamp is mach absolute time in nanoseconds, the clock
-// std::chrono::steady_clock reads on Apple platforms. Its GPU timestamp is
+// Metal's CPU timestamp is mach absolute time in nanoseconds, which stops
+// while the Mac sleeps; std::chrono::steady_clock doesn't, so the time asleep
+// is added (seen 2027-01-01). Its GPU timestamp is
 // in nanoseconds too, not the counter heap's ticks (queryTimestampFrequency,
 // 24 MHz on an M1 Pro), so it's converted to ticks (seen 2026-12-15).
 Result<TimestampCalibration> calibrateTimestamps(const CommandQueueCommon* queue)
@@ -237,7 +239,8 @@ Result<TimestampCalibration> calibrateTimestamps(const CommandQueueCommon* queue
     MTLTimestamp gpu = 0;
     [device sampleTimestamps:&cpu gpuTimestamp:&gpu];
     unsigned __int128 ticks = static_cast<unsigned __int128>(gpu) * [device queryTimestampFrequency] / 1'000'000'000u;
-    return TimestampCalibration{static_cast<uint64_t>(ticks), cpu};
+    const uint64_t asleep = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) - clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    return TimestampCalibration{static_cast<uint64_t>(ticks), cpu + asleep};
 }
 
 } // namespace slag::metal

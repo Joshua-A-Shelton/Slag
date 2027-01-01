@@ -94,6 +94,8 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 - Metal: timestamps outside render passes are right while other programs
   use the GPU. Each now costs a compute encoder, and later work waits for
   it (ADR 0074).
+- Metal: `CommandQueue::calibrateTimestamps` still matches
+  `std::chrono::steady_clock` after the Mac has slept (ADRs 0051, 0074).
 - Metal: a lost device is reported after any submit, not only a queue's
   first (ADR 0074).
 - D3D12: a texture in `DepthStencilRead` can be a depth attachment and be
