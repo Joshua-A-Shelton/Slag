@@ -39,7 +39,7 @@ void timestampQueue(slag::GraphicsDevice* device, slag::CommandQueueType type)
     MESSAGE("frequency: " << frequency << " Hz, valid bits: " << capabilities.timestampValidBits);
     CHECK(frequency > 0);
 
-    constexpr uint64_t copySize = 16 << 20;
+    constexpr uint64_t copySize = 64 << 20;
     slag::Buffer* source = device
                                ->createBuffer({.size = copySize,
                                                .placement = slag::Placement::automatic(slag::MemoryKind::GpuOnly),
@@ -96,9 +96,10 @@ void timestampQueue(slag::GraphicsDevice* device, slag::CommandQueueType type)
         uint64_t start = values[round * 2] & mask;
         uint64_t end = values[round * 2 + 1] & mask;
         double microseconds = double(end - start) * 1e6 / double(frequency);
-        MESSAGE("round " << round << ": 16 MB copy took " << microseconds << " us");
+        MESSAGE("round " << round << ": 64 MB copy took " << microseconds << " us");
         CHECK(end >= start);
         CHECK(microseconds < 1e6);
+        CHECK(microseconds > 20); // faster than any GPU copies 64 MB
     }
     CHECK((values[2] & mask) >= (values[1] & mask));
 

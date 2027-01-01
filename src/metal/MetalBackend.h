@@ -62,6 +62,9 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     id<MTLBuffer> visibilityBuffer = nil;
     uint64_t occlusionUsed[occlusionQueryCount / 64] = {};
     std::mutex queryLock;
+    // Each timestamp's encoder writes 4 bytes here (cmdWriteTimestamp);
+    // nothing reads them.
+    id<MTLBuffer> timestampWork = nil;
 };
 
 struct TextureImpl : TextureCommon
@@ -135,8 +138,12 @@ struct CommandQueueImpl : CommandQueueCommon
     // MTL4CommandQueue has no wait of its own.
     id<MTLSharedEvent> idleEvent = nil;
     uint64_t idleValue = 0;
-    // Reused for every commit: its feedback handler reports a lost device.
-    MTL4CommitOptions* commitOptions = nil;
+    // Reports a lost device. Each commit needs its own MTL4CommitOptions:
+    // Metal calls the handler only for the first commit that uses one.
+    void (^commitFeedback)(id<MTL4CommitFeedback>) = nil;
+    // Commits whose handler hasn't run; shutdown waits for them, since the
+    // handler uses the device.
+    dispatch_group_t pendingCommits = nil;
     // The command buffers of one submit (bridged, unretained), kept across
     // submits so they don't allocate after warm-up.
     Vector<void*> commitList;
@@ -195,6 +202,9 @@ struct CommandBufferImpl : CommandBufferCommon
 // next encoder of each kind it blocks.
 void addBarrier(CommandBufferImpl& commandBuffer, BarrierSync syncBefore, BarrierSync syncAfter,
                 BarrierAccess accessBefore);
+// Records the held barriers for every later encoder on the queue, in the open
+// compute encoder or an empty one.
+void passOnBarriers(CommandBufferImpl& commandBuffer);
 // Ends the open compute or render encoder.
 void endEncoders(CommandBufferImpl& commandBuffer);
 // Applies the barriers held for the next render encoder.

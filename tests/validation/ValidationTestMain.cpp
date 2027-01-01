@@ -35,9 +35,9 @@ struct Site
 std::vector<Site> findSites()
 {
     std::vector<Site> sites;
-    const char* macros[] = {"SLAG_VALIDATE(",        "SLAG_VALIDATE_LIVE(",      "SLAG_CHECK_LIVE(",
-                            "SLAG_CHECK_LIVE_THIS(", "SLAG_VALIDATE_RECORDING(", "SLAG_VALIDATE_OUTSIDE_PASS(",
-                            "SLAG_VALIDATE_IN_PASS("};
+    const char* macros[] = {"SLAG_VALIDATE(",         "SLAG_VALIDATE_LIVE(",       "SLAG_CHECK_LIVE(",
+                            "SLAG_CHECK_LIVE_THIS(",  "SLAG_VALIDATE_RECORDING(",  "SLAG_VALIDATE_OUTSIDE_PASS(",
+                            "SLAG_VALIDATE_IN_PASS(", "SLAG_VALIDATE_NOT_RESUMED("};
     for (const auto& entry : std::filesystem::recursive_directory_iterator(SLAG_SOURCE_DIR))
     {
         if (entry.path().extension() != ".cpp")

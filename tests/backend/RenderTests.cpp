@@ -497,6 +497,9 @@ void testSplitPass(slag::Backend backend)
             device->createCommandBuffer({.queueType = slag::CommandQueueType::Graphics}).value();
         slag::CommandBuffer* second =
             device->createCommandBuffer({.queueType = slag::CommandQueueType::Graphics}).value();
+        // A command buffer that resumed a pass can't copy (ADR 0046).
+        slag::CommandBuffer* third =
+            device->createCommandBuffer({.queueType = slag::CommandQueueType::Graphics}).value();
         REQUIRE(static_cast<bool>(first->begin()));
         slag::TextureBarrier toTarget =
             transition(target, slag::TextureLayout::Undefined, slag::TextureLayout::RenderTarget);
@@ -514,15 +517,17 @@ void testSplitPass(slag::Backend backend)
         scene.draw(second, pipeline, 1);
         second->endRendering();
         second->endLabel();
+        REQUIRE(static_cast<bool>(second->end()));
+        REQUIRE(static_cast<bool>(third->begin()));
         slag::TextureBarrier toCopy =
             transition(target, slag::TextureLayout::RenderTarget, slag::TextureLayout::CopySource);
-        second->barrier({}, {}, {&toCopy, 1});
-        second->copyTextureToBuffer({readback, 0, footprint.rowPitch}, {.texture = target}, size, size);
-        REQUIRE(static_cast<bool>(second->end()));
+        third->barrier({}, {}, {&toCopy, 1});
+        third->copyTextureToBuffer({readback, 0, footprint.rowPitch}, {.texture = target}, size, size);
+        REQUIRE(static_cast<bool>(third->end()));
 
         slag::Semaphore* semaphore = device->createSemaphore({}).value();
         slag::SemaphoreValue done = {semaphore, 1};
-        slag::CommandBuffer* commandBuffers[] = {first, second};
+        slag::CommandBuffer* commandBuffers[] = {first, second, third};
         REQUIRE(static_cast<bool>(device->commandQueue(slag::CommandQueueType::Graphics)
                                       ->submit({.commandBuffers = commandBuffers, .signals = {&done, 1}})));
         REQUIRE(static_cast<bool>(done.semaphore->wait(done.value, 5'000'000'000)));
@@ -539,6 +544,7 @@ void testSplitPass(slag::Backend backend)
         device->destroy(semaphore);
         device->destroy(first);
         device->destroy(second);
+        device->destroy(third);
         device->destroy(readback);
         device->destroy(view);
         device->destroy(target);

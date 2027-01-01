@@ -60,7 +60,10 @@ struct DepthStencilAttachment
 // Always the full attachments; use scissors to restrict. A pass split across
 // command buffers suspends in one and resumes in the next, submitted
 // consecutively in one submit. A command buffer that resumes a pass may
-// begin later passes, but none of them may suspend.
+// begin later passes, but none of them may suspend, and it can't do copy or
+// compute work (timestamps outside passes and resolveQueries included) or
+// record barriers after the resumed pass: put those in a later command
+// buffer.
 struct RenderingDesc
 {
     std::span<const ColorAttachment> colorAttachments; // up to 8; null views leave gaps

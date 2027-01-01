@@ -27,9 +27,14 @@ void destroyQueues(GraphicsDeviceImpl& device)
 {
     for (Vector<CommandQueue*>& queues : device.queues)
     {
-        for (CommandQueue* queue : queues)
+        for (CommandQueue* object : queues)
         {
-            device.instance->allocator.destroy(static_cast<CommandQueueImpl*>(queue));
+            auto* queue = static_cast<CommandQueueImpl*>(object);
+            if (queue->pendingCommits)
+            {
+                dispatch_group_wait(queue->pendingCommits, DISPATCH_TIME_FOREVER);
+            }
+            device.instance->allocator.destroy(queue);
         }
         queues.clear();
     }
@@ -75,7 +80,10 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
         device.visibilityBuffer = [device.device newBufferWithLength:uint64_t(occlusionQueryCount) * sizeof(uint64_t)
                                                              options:MTLResourceStorageModeShared];
         device.visibilityBuffer.label = @"slag occlusion queries";
-        if (!device.resourceHeap || !device.samplerHeap || !device.heapAddresses || !device.visibilityBuffer)
+        device.timestampWork = [device.device newBufferWithLength:4 options:MTLResourceStorageModePrivate];
+        device.timestampWork.label = @"slag timestamps";
+        if (!device.resourceHeap || !device.samplerHeap || !device.heapAddresses || !device.visibilityBuffer ||
+            !device.timestampWork)
         {
             shutdownDevice(&device);
             return Status::OutOfDeviceMemory;
@@ -108,6 +116,7 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
         [device.residencySet addAllocation:device.samplerHeap];
         [device.residencySet addAllocation:device.heapAddresses];
         [device.residencySet addAllocation:device.visibilityBuffer];
+        [device.residencySet addAllocation:device.timestampWork];
         [device.residencySet commit];
         [device.residencySet requestResidency];
 
@@ -143,13 +152,15 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
                 // Any command buffer error stops the device, as D3D12 device
                 // removal does (ADR 0054).
                 GraphicsDeviceImpl* owner = &device;
-                queue->commitOptions = [MTL4CommitOptions new];
-                [queue->commitOptions addFeedbackHandler:^(id<MTL4CommitFeedback> feedback) {
+                dispatch_group_t pending = dispatch_group_create();
+                queue->pendingCommits = pending;
+                queue->commitFeedback = ^(id<MTL4CommitFeedback> feedback) {
                   if (feedback.error)
                   {
                       reportDeviceLost(owner);
                   }
-                }];
+                  dispatch_group_leave(pending);
+                };
                 MTL4CommandQueueDescriptor* queueDesc = [MTL4CommandQueueDescriptor new];
                 queueDesc.label = [NSString stringWithFormat:@"slag %s queue %u", queueNames[type], i];
                 queue->queue = [device.device newMTL4CommandQueueWithDescriptor:queueDesc error:&error];
@@ -187,6 +198,7 @@ void shutdownDevice(GraphicsDeviceCommon* common)
     device.viewPool = nil;
     device.heapAddresses = nil;
     device.visibilityBuffer = nil;
+    device.timestampWork = nil;
     device.samplerHeap = nil;
     device.resourceHeap = nil;
     device.residencySet = nil;

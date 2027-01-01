@@ -254,6 +254,16 @@ TEST_CASE("defragmentation copy layouts")
     std::vector<TextureLayout> layouts(pass->moves().size(), TextureLayout::Common);
     CommandBuffer* graphics = f.recording();
     CHECK_VALIDATION(f, "layouts for", pass->recordCopies(graphics, {layouts.data(), layouts.size() - 1}));
+    Texture* target = f.texture(TextureUsage::RenderTarget);
+    AttachmentView* view = f.device->createAttachmentView({.texture = target}).value();
+    const ColorAttachment color = {.view = view};
+    CommandBuffer* resumes = f.recording();
+    resumes->beginRendering({.colorAttachments = {&color, 1}, .resuming = true});
+    resumes->endRendering();
+    CHECK_VALIDATIONS(f, 2,
+                      "a command buffer that resumed a render pass can't do copy or compute work, or record barriers",
+                      pass->recordCopies(resumes, {layouts.data(), layouts.size() - 1})); // and too few layouts
+    f.device->destroy(view);
     layouts[textureMove] = TextureLayout::RenderTarget; // the texture has no RenderTarget usage
     CHECK_VALIDATION(f, "the texture can't be in that layout", pass->recordCopies(graphics, layouts));
     CommandBuffer* copy = f.recording(CommandQueueType::Copy);

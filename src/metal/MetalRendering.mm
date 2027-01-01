@@ -118,6 +118,12 @@ void cmdBeginRendering(CommandBufferCommon* object, const RenderingDesc& desc, u
                        uint32_t layerCount)
 {
     auto& commandBuffer = *static_cast<CommandBufferImpl*>(object);
+    // No compute encoder may follow a suspended pass, so barriers held for
+    // one go first.
+    if (desc.suspending && !desc.resuming && commandBuffer.pendingCompute.before)
+    {
+        passOnBarriers(commandBuffer);
+    }
     endEncoders(commandBuffer);
     @autoreleasepool
     {

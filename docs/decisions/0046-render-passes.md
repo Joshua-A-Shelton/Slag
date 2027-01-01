@@ -27,6 +27,15 @@
   submitted consecutively in the same submit (validated). A list that
   resumes a pass may begin later passes, but none of them may suspend
   (added 2026-12-08 for Metal, ADRs 0073, 0074; validated).
+- **No copy or compute work, or barriers, after a resumed pass** (added
+  2027-01-01 for Metal; validated): once a list's resumed pass ends, the
+  list can't copy, dispatch, write timestamps outside a pass, resolve
+  queries, or record barriers. Put those in a later list, which may be in
+  the same submit. Metal faults on any compute encoder after a resumed pass
+  in the same command buffer (seen on an M4, macOS 26.6.1; ADR 0074), and a
+  barrier for later command buffers needs one. Rejected: starting another
+  native command buffer behind the user's back, which complicates
+  `native()`.
 
 ## Rules
 

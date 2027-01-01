@@ -87,6 +87,7 @@ void CommandBuffer::writeTimestamp(QueryPool* pool, uint32_t index)
     [[maybe_unused]] InstanceCommon* instance = self->device->instance;
     SLAG_VALIDATE(instance, self->state == CommandBufferState::Recording, "CommandBuffer::writeTimestamp",
                   "not recording");
+    SLAG_VALIDATE_NOT_RESUMED(self, "CommandBuffer::writeTimestamp");
     SLAG_VALIDATE(instance, object && index < object->count, "CommandBuffer::writeTimestamp",
                   "the pool is null or index %u is out of range", index);
     SLAG_VALIDATE(instance, !object || object->type == QueryType::Timestamp, "CommandBuffer::writeTimestamp",
@@ -112,6 +113,7 @@ void CommandBuffer::resolveQueries(QueryPool* pool, uint32_t first, uint32_t cou
     [[maybe_unused]] const char* function = "CommandBuffer::resolveQueries";
     SLAG_VALIDATE(instance, self->state == CommandBufferState::Recording && !self->inRenderPass, function,
                   "not recording, or inside a render pass");
+    SLAG_VALIDATE_NOT_RESUMED(self, function);
     SLAG_VALIDATE(instance, object && count > 0 && first < object->count && count <= object->count - first, function,
                   "the pool is null or the range is outside it");
     SLAG_VALIDATE(instance,

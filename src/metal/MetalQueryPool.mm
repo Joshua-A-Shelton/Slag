@@ -141,9 +141,10 @@ void cmdEndQuery(CommandBufferCommon* object, QueryPoolCommon*, uint32_t)
                                                                              offset:0];
 }
 
-// After all earlier work (ADR 0051): the command buffer's own timestamp
-// waits for it, but needs no encoder open. Inside a render pass the encoder
-// can't end, so its timestamp follows the fragment stage instead.
+// After all earlier work (ADR 0051), from a compute encoder of its own. The
+// command buffer's writeTimestampIntoHeap would need no encoder, but comes
+// late when other programs use the GPU (ADR 0074). Inside a render pass the
+// encoder can't end, so its timestamp follows the fragment stage instead.
 void cmdWriteTimestamp(CommandBufferCommon* object, QueryPoolCommon* poolObject, uint32_t index)
 {
     auto& commandBuffer = *static_cast<CommandBufferImpl*>(object);
@@ -157,7 +158,17 @@ void cmdWriteTimestamp(CommandBufferCommon* object, QueryPoolCommon* poolObject,
         return;
     }
     endEncoders(commandBuffer);
-    [commandBuffer.commandBuffer writeTimestampIntoHeap:heap atIndex:index];
+    id<MTL4ComputeCommandEncoder> encoder = computeEncoder(commandBuffer);
+    [encoder barrierAfterQueueStages:MTLStageAll
+                        beforeStages:MTLStageBlit
+                   visibilityOptions:MTL4VisibilityOptionDevice];
+    // A barrier orders work, not the timestamp itself, so give it some.
+    id<MTLBuffer> work = static_cast<GraphicsDeviceImpl*>(commandBuffer.device)->timestampWork;
+    [encoder fillBuffer:work range:NSMakeRange(0, 4) value:0];
+    [encoder writeTimestampWithGranularity:MTL4TimestampGranularityPrecise intoHeap:heap atIndex:index];
+    // Without this, work after a starting timestamp can run before it.
+    [encoder barrierAfterStages:MTLStageBlit beforeQueueStages:MTLStageAll visibilityOptions:MTL4VisibilityOptionNone];
+    endEncoders(commandBuffer);
 }
 
 // Resolves need no barrier before them (ADR 0051), so each waits for the

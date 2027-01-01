@@ -216,6 +216,10 @@ void DefragmentationPass::recordCopies(CommandBuffer* commandBuffer, std::span<c
     SLAG_VALIDATE(instance, object && object->state == CommandBufferState::Recording, function,
                   "the command buffer is not recording");
     SLAG_VALIDATE(instance, !object || !object->inRenderPass, function, "inside a render pass");
+    if (object)
+    {
+        SLAG_VALIDATE_NOT_RESUMED(object, function);
+    }
     SLAG_VALIDATE(instance, layouts.size() == self->moves.size(), function, "%zu layouts for %zu moves", layouts.size(),
                   self->moves.size());
     if (!object || layouts.size() != self->moves.size())

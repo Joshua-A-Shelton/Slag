@@ -1,5 +1,6 @@
 #include "TestDevice.h"
 
+#include <slag/AttachmentView.h>
 #include <slag/Buffer.h>
 #include <slag/CommandBuffer.h>
 #include <slag/GraphicsDevice.h>
@@ -310,12 +311,136 @@ void testRoundTrips(slag::Backend backend)
     }
 }
 
+// A barrier orders everything later in its submit, not only the next work:
+// each pattern copies into `middle`, then reads it back past a render pass
+// or a command buffer's end. Large copies, so unordered ones overlap.
+void testBarrierReach(slag::Backend backend)
+{
+    TestInstance test(backend);
+    slag::GraphicsDevice* device = test.firstDevice();
+    REQUIRE(device);
+    REQUIRE(static_cast<bool>(device->initialize({})));
+    {
+        constexpr uint64_t size = 64 << 20;
+        auto buffer = [&](slag::MemoryKind kind) {
+            return device->createBuffer({.size = size, .placement = slag::Placement::automatic(kind)}).value();
+        };
+        slag::Buffer* upload = buffer(slag::MemoryKind::Upload);
+        slag::Buffer* first = buffer(slag::MemoryKind::GpuOnly);
+        slag::Buffer* middle = buffer(slag::MemoryKind::GpuOnly);
+        slag::Buffer* readback = buffer(slag::MemoryKind::Readback);
+        slag::Texture* target =
+            device
+                ->createTexture2D({.format = PixelFormat::R8G8B8A8Unorm,
+                                   .width = 64,
+                                   .height = 64,
+                                   .usage = slag::TextureUsage::RenderTarget,
+                                   .placement = slag::Placement::automatic(slag::MemoryKind::GpuOnly)})
+                .value();
+        slag::AttachmentView* view = device->createAttachmentView({.texture = target}).value();
+        slag::CommandBuffer* commandBuffers[] = {device->createCommandBuffer({}).value(),
+                                                 device->createCommandBuffer({}).value()};
+        slag::Semaphore* semaphore = device->createSemaphore({}).value();
+        REQUIRE(upload);
+        REQUIRE(first);
+        REQUIRE(middle);
+        REQUIRE(readback);
+        REQUIRE(view);
+        REQUIRE(commandBuffers[0]);
+        REQUIRE(commandBuffers[1]);
+        REQUIRE(semaphore);
+
+        const slag::GlobalBarrier copied = {.syncBefore = slag::BarrierSync::Copy,
+                                            .syncAfter = slag::BarrierSync::Copy,
+                                            .accessBefore = slag::BarrierAccess::CopyDest,
+                                            .accessAfter = slag::BarrierAccess::CopySource};
+        const slag::ColorAttachment color = {.view = view, .loadOp = slag::LoadOp::Clear};
+        const char* patterns[] = {"copy, barrier; copy in the next command buffer",
+                                  "copy, render pass, barrier; copy in the next command buffer",
+                                  "copy, barrier, render pass, copy"};
+        uint64_t submitted = 0;
+        for (int pattern = 0; pattern < 3; ++pattern)
+        {
+            CAPTURE(patterns[pattern]);
+            for (int round = 0; round < 3; ++round)
+            {
+                ++submitted;
+                const auto value = static_cast<uint8_t>(submitted);
+                std::memset(upload->mappedData(), value, size);
+                for (slag::CommandBuffer* commandBuffer : commandBuffers)
+                {
+                    REQUIRE(static_cast<bool>(commandBuffer->reset()));
+                    REQUIRE(static_cast<bool>(commandBuffer->begin()));
+                }
+                slag::CommandBuffer* one = commandBuffers[0];
+                auto pass = [&] {
+                    one->beginRendering({.colorAttachments = {&color, 1}});
+                    one->endRendering();
+                };
+                slag::TextureBarrier toTarget = {.syncBefore = slag::BarrierSync::None,
+                                                 .syncAfter = slag::BarrierSync::RenderTarget,
+                                                 .accessBefore = slag::BarrierAccess::NoAccess,
+                                                 .accessAfter = slag::BarrierAccess::RenderTarget,
+                                                 .layoutBefore = slag::TextureLayout::Undefined,
+                                                 .layoutAfter = slag::TextureLayout::RenderTarget,
+                                                 .texture = target};
+                one->barrier({}, {}, {&toTarget, 1});
+                one->copyBuffer(first, 0, upload, 0, size);
+                one->barrier({&copied, 1}, {}, {});
+                one->copyBuffer(middle, 0, first, 0, size);
+                if (pattern == 1)
+                {
+                    pass();
+                }
+                one->barrier({&copied, 1}, {}, {});
+                if (pattern == 2)
+                {
+                    pass();
+                }
+                commandBuffers[pattern == 2 ? 0 : 1]->copyBuffer(readback, 0, middle, 0, size);
+                for (slag::CommandBuffer* commandBuffer : commandBuffers)
+                {
+                    REQUIRE(static_cast<bool>(commandBuffer->end()));
+                }
+                slag::SemaphoreValue done = {semaphore, submitted};
+                REQUIRE(static_cast<bool>(device->commandQueue(slag::CommandQueueType::Graphics)
+                                              ->submit({.commandBuffers = commandBuffers, .signals = {&done, 1}})));
+                REQUIRE(static_cast<bool>(semaphore->wait(submitted, 5'000'000'000)));
+
+                const auto* bytes = static_cast<const uint8_t*>(readback->mappedData());
+                uint64_t wrong = 0;
+                for (uint64_t i = 0; i < size; i += 4096)
+                {
+                    wrong += bytes[i] != value;
+                }
+                CHECK(wrong == 0);
+            }
+        }
+
+        device->destroy(semaphore);
+        device->destroy(commandBuffers[0]);
+        device->destroy(commandBuffers[1]);
+        device->destroy(view);
+        device->destroy(target);
+        device->destroy(readback);
+        device->destroy(middle);
+        device->destroy(first);
+        device->destroy(upload);
+    }
+    device->shutdown();
+    test.checkNoErrors();
+}
+
 } // namespace
 
 #ifdef SLAG_BACKEND_VULKAN
 TEST_CASE("Vulkan: every texture type round-trips buffer -> texture -> texture -> buffer")
 {
     testRoundTrips(slag::Backend::Vulkan);
+}
+TEST_CASE("Vulkan: barriers reach later passes and command buffers")
+{
+    testBarrierReach(slag::Backend::Vulkan);
 }
 #endif
 
@@ -324,11 +449,19 @@ TEST_CASE("D3D12: every texture type round-trips buffer -> texture -> texture ->
 {
     testRoundTrips(slag::Backend::D3D12);
 }
+TEST_CASE("D3D12: barriers reach later passes and command buffers")
+{
+    testBarrierReach(slag::Backend::D3D12);
+}
 #endif
 
 #ifdef SLAG_BACKEND_METAL
 TEST_CASE("Metal: every texture type round-trips buffer -> texture -> texture -> buffer")
 {
     testRoundTrips(slag::Backend::Metal);
+}
+TEST_CASE("Metal: barriers reach later passes and command buffers")
+{
+    testBarrierReach(slag::Backend::Metal);
 }
 #endif

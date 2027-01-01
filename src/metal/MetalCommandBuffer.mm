@@ -111,6 +111,10 @@ void addBarrier(CommandBufferImpl& commandBuffer, BarrierSync syncBefore, Barrie
             [commandBuffer.computeEncoder barrierAfterEncoderStages:before
                                                 beforeEncoderStages:computeAfter
                                                   visibilityOptions:options];
+            // Later encoders, after earlier work in this one.
+            [commandBuffer.computeEncoder barrierAfterStages:before
+                                           beforeQueueStages:computeAfter
+                                           visibilityOptions:options];
         }
         else
         {
@@ -140,6 +144,22 @@ void endEncoders(CommandBufferImpl& commandBuffer)
     {
         [commandBuffer.renderEncoder endEncoding];
         commandBuffer.renderEncoder = nil;
+    }
+}
+
+void passOnBarriers(CommandBufferImpl& commandBuffer)
+{
+    const PendingBarrier held[] = {commandBuffer.pendingCompute, commandBuffer.pendingRender};
+    commandBuffer.pendingCompute = {};
+    commandBuffer.pendingRender = {};
+    for (const PendingBarrier& pending : held)
+    {
+        if (pending.before)
+        {
+            [computeEncoder(commandBuffer) barrierAfterStages:pending.before
+                                            beforeQueueStages:pending.after
+                                            visibilityOptions:pending.visibility];
+        }
     }
 }
 
@@ -282,9 +302,14 @@ Result<void> beginCommandBuffer(CommandBufferCommon* object)
 Result<void> endCommandBuffer(CommandBufferCommon* object)
 {
     auto* commandBuffer = static_cast<CommandBufferImpl*>(object);
+    // Barriers still held are for later command buffers in the same submit.
+    // Around a suspended or resumed pass they can't be: a compute encoder
+    // there would fault, and none may be recorded after it (ADR 0046).
+    if (!commandBuffer->suspendsPass && !commandBuffer->resumesPass)
+    {
+        passOnBarriers(*commandBuffer);
+    }
     endEncoders(*commandBuffer);
-    // Barriers after the last encoder have nothing left to order here; the
-    // next submit starts after this one anyway (ADR 0049).
     commandBuffer->pendingCompute = {};
     commandBuffer->pendingRender = {};
     [commandBuffer->commandBuffer endCommandBuffer];
@@ -545,10 +570,16 @@ Result<void> submit(CommandQueueCommon* common, const SubmitDesc& desc)
                 return Status::OutOfHostMemory;
             }
         }
-        [queue->queue
-             commit:reinterpret_cast<__unsafe_unretained const id<MTL4CommandBuffer>*>(queue->commitList.data())
-              count:queue->commitList.size()
-            options:queue->commitOptions];
+        @autoreleasepool
+        {
+            MTL4CommitOptions* options = [MTL4CommitOptions new];
+            [options addFeedbackHandler:queue->commitFeedback];
+            dispatch_group_enter(queue->pendingCommits);
+            [queue->queue
+                 commit:reinterpret_cast<__unsafe_unretained const id<MTL4CommandBuffer>*>(queue->commitList.data())
+                  count:queue->commitList.size()
+                options:options];
+        }
     }
     for (const SemaphoreValue& signal : desc.signals)
     {

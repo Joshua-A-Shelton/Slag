@@ -87,6 +87,50 @@ TEST_CASE("render passes")
     f.device->destroy(depthView);
 }
 
+TEST_CASE("work after a resumed render pass")
+{
+    ValidationFixture f;
+    Texture* target = f.texture(TextureUsage::RenderTarget);
+    AttachmentView* view = f.device->createAttachmentView({.texture = target}).value();
+    const ColorAttachment color = {.view = view};
+    Buffer* a = f.buffer(1024);
+    Buffer* b = f.buffer(1024);
+    Texture* texture = f.texture();
+    Texture* texture2 = f.texture();
+    QueryPool* timestamps = f.device->createQueryPool({.count = 2}).value();
+    const char* expected =
+        "a command buffer that resumed a render pass can't do copy or compute work, or record barriers";
+
+    CommandBuffer* resumes = f.recording();
+    resumes->beginRendering({.colorAttachments = {&color, 1}, .resuming = true});
+    resumes->writeTimestamp(timestamps, 0); // inside a pass is fine
+    resumes->endRendering();
+    resumes->bindPipeline(f.computePipeline());
+    CHECK_VALIDATION(f, expected, resumes->dispatch(1, 1, 1));
+    CHECK_VALIDATION(f, expected, resumes->dispatchIndirect(a, 0));
+    CHECK_VALIDATION(f, expected, resumes->copyBuffer(a, 0, b, 0, 16));
+    CHECK_VALIDATION(f, expected, resumes->copyTexture({.texture = texture}, {.texture = texture2}, 4, 4, 1));
+    CHECK_VALIDATION(f, expected, resumes->copyBufferToTexture({.texture = texture}, {b, 0, 256}, 1, 1));
+    CHECK_VALIDATION(f, expected, resumes->copyTextureToBuffer({b, 0, 256}, {.texture = texture}, 1, 1));
+    CHECK_VALIDATION(f, expected, resumes->writeTimestamp(timestamps, 1));
+    CHECK_VALIDATION(f, expected, resumes->resolveQueries(timestamps, 0, 1, a, 0));
+    CHECK_VALIDATION(f, expected, resumes->barrier({}, {}, {}));
+    // Later render passes are allowed.
+    resumes->beginRendering({.colorAttachments = {&color, 1}});
+    resumes->endRendering();
+    (void)resumes->end();
+
+    // Recording again starts afresh.
+    (void)resumes->reset();
+    (void)resumes->begin();
+    resumes->copyBuffer(a, 0, b, 0, 16);
+    (void)resumes->end();
+    CHECK(f.messages.errors.empty());
+
+    f.device->destroy(timestamps);
+    f.device->destroy(view);
+}
+
 TEST_CASE("work that stays outside render passes")
 {
     ValidationFixture f;

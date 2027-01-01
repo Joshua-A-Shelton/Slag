@@ -25,8 +25,8 @@ this list.
     `Store<T>` (`as_type<array<…>>`, to Slang; ADR 0074). The `bool` case
     is already reported as shader-slang/slang#14157.
 
-- **Metal timestamp resolves race their timestamps** (ADR 0074, "First run
-  on Apple silicon"): find an ordering that holds, on a Mac, before 2.0.
+- **Metal timestamps on an M1** (ADR 0074, "On an M4"): confirm that the
+  new method also cures the zeros seen on an M1 Pro.
 - **Buffer layouts on Metal** (ADR 0074, "shader path"): Slang's Metal
   output packs constant buffers differently from D3D12 (a `float3` takes 16
   bytes). Run the buffer layout tests on a Mac, then decide between shader

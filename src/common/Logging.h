@@ -66,3 +66,10 @@ void recordValidationSite(const char* file, int line);
     {                                                                                                                  \
     } while (false)
 #endif
+
+// Metal: after the render pass a command buffer resumes, only render passes
+// may follow in it (ADR 0046). Calls that aren't allowed inside a pass check
+// that themselves.
+#define SLAG_VALIDATE_NOT_RESUMED(self, function)                                                                      \
+    SLAG_VALIDATE((self)->device->instance, (self)->inRenderPass || !(self)->resumesPass, function,                    \
+                  "a command buffer that resumed a render pass can't do copy or compute work, or record barriers")

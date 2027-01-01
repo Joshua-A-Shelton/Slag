@@ -74,6 +74,9 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
   plane.
 - A command buffer that resumes a render pass can't suspend a later one,
   on every backend; Metal doesn't allow it (ADRs 0046, 0074).
+- After a command buffer's resumed render pass, it can't do copy or compute
+  work, or record barriers, on every backend; Metal faults. Put them in a
+  later command buffer, which may be in the same submit (ADRs 0046, 0074).
 - 1D textures and 1D arrays have one mip and can't be render targets,
   on every backend; Metal has neither (ADRs 0021, 0074).
 - `WindowKind` values from 0x80 up are reserved for external backends, as
@@ -81,6 +84,13 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 
 ### Fixed
 
+- Metal: barriers hold for work after a render pass and in later command
+  buffers of the same submit; they were dropped (ADR 0074).
+- Metal: timestamps outside render passes are right while other programs
+  use the GPU. Each now costs a compute encoder, and later work waits for
+  it (ADR 0074).
+- Metal: a lost device is reported after any submit, not only a queue's
+  first (ADR 0074).
 - D3D12: a texture in `DepthStencilRead` can be a depth attachment and be
   read by shaders at once, as documented. The debug layer rejected the
   barrier (ADR 0049).

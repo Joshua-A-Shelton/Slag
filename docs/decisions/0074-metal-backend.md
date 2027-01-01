@@ -234,8 +234,9 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     each global, buffer or texture barrier becomes a stage barrier (sync
     scopes mapped to vertex, fragment, dispatch and blit stages). With a
     compute encoder open it is a queue-stage barrier (earlier encoders)
-    plus an encoder-stage barrier (this one); otherwise it waits, merged,
-    for the next encoder of the kind that needs it. Writes before the
+    plus an encoder-stage barrier (this one) and one for later encoders;
+    otherwise it waits, merged, for the next encoder of the kind that needs
+    it or the command buffer's end (see "On an M4"). Writes before the
     barrier get device visibility.
   - Submit: ADR 0049's boundary is the queue's event, signalled and then
     waited on before anything else, so a submit starts after all earlier
@@ -332,9 +333,9 @@ ADR 0070 and CLAUDE.md §3 for 2.0. Names are final (docs/naming.md).
     on the CPU (the buffer is shared memory). A resolve waits for the
     fragment stage, copies the counts, then zeroes the range, since passes
     accumulate; later passes in the command buffer wait for the zeroing.
-  - Timestamps: outside render passes, the command buffer's
-    `writeTimestampIntoHeap:atIndex:`, which waits for earlier work; inside
-    one, the render encoder's precise timestamp after the fragment stage.
+  - Timestamps: outside render passes, a compute encoder of their own
+    (since 2027-01-01, see "On an M4"); inside one, the render encoder's
+    precise timestamp after the fragment stage.
     `resolveCounterHeap` orders after nothing by itself, so a compute
     encoder that waits for all earlier stages signals a per-command-buffer
     fence that the resolve waits on. Pools reject devices whose resolved
@@ -429,8 +430,7 @@ listed below passed, including the "To check on a Mac" notes they cover.
   wrote past them (Metal doesn't check). The textured scene test got wrong
   vertices, and the three samples that bind vertex buffers (triangle,
   textured_quad, render_graph) crashed with heap corruption ("memory
-  corruption of free block"); the three that don't passed. Fixed; to
-  confirm on the next run.
+  corruption of free block"); the three that don't passed. Fixed.
 - **Depth-stencil labels.** `MTLDepthStencilDescriptor` asserts on a nil
   label, which pipelines without a debug name set; four render tests
   aborted. Fixed.
@@ -441,10 +441,48 @@ listed below passed, including the "To check on a Mac" notes they cover.
   `resolveCounterHeap` reads the heap before a command buffer
   `writeTimestampIntoHeap` after a copy has landed: the first round
   resolved 0 for its end timestamp, and the next round resolved the
-  previous round's. The resolve's fence covers encoder work only. Open:
-  encoder timestamps are ordered by the fence, but a user report says a
-  compute encoder's timestamp with no work before it stays 0
-  (developer.apple.com/forums/thread/835743). Needs an experiment on a Mac.
-- **DeferredDestroyer test:** one of its objects isn't created on Metal.
-  The test now checks each object and prints the errors, so the next run
-  says which.
+  previous round's. The resolve's fence covers encoder work only. Changed
+  below.
+- **DeferredDestroyer test:** one of its objects wasn't created; a bug in
+  the test (below).
+
+### On an M4 (2027-01-01, commit 74df145)
+
+macOS 26.6.1, Xcode 27.3. 112 of 114 tests passed in debug, 107 of 109 in
+release, all six samples among them, which confirms the fixes above. Found
+and changed:
+
+- **Split render passes lost the device.** Any compute encoder, even an
+  empty one, after a resumed render pass in the same command buffer causes
+  a GPU address fault; in a later command buffer of the same commit it
+  works, as do later render passes. API validation reports nothing. Now a
+  rule on every backend (ADR 0046). `resolveTexture` is a render pass on
+  Metal, so it stays allowed.
+- **Timestamps came late under GPU load.** With other programs using the
+  GPU, the command buffer's `writeTimestampIntoHeap` put the start of a
+  copy so late that 101 of 180 copies of 16 MB seemed to take under 300 us,
+  some 3 us. An encoder timestamp with no work before it is no better
+  (developer.apple.com/forums/thread/835743). `writeTimestamp` outside a
+  pass now opens its own compute encoder: a barrier after all earlier work,
+  a 4-byte fill, a precise timestamp, and a barrier that holds later work
+  until then. 0 of 270 were wrong; without the last barrier, 26 of 270. So
+  on Metal a timestamp costs an encoder and a full wait between the work
+  before and after it. Not confirmed: that this also cures the zeros seen
+  on the M1 Pro.
+- **Barriers were dropped.** One recorded with a compute encoder open
+  ordered only that encoder's later work, and one recorded last in a
+  command buffer was discarded, though Slag's barriers order everything
+  later in the submit. Work after a render pass, or in the next command
+  buffer, read old data 19 or 20 times in 20. Barriers on an open compute
+  encoder now also add a `barrierAfterStages:beforeQueueStages:` for later
+  encoders, and barriers still held when a command buffer ends (or a pass
+  suspends) go into one, in an empty compute encoder if none is open. That
+  encoder faults after a resumed pass, so barriers aren't allowed there
+  (ADR 0046). "barriers reach later passes and command buffers" tests this
+  on every backend.
+- **Lost devices went unreported.** Metal calls a commit feedback handler
+  only for the first commit that uses an `MTL4CommitOptions`, and Slag
+  reused one per queue. Each submit now makes its own, and `shutdown()`
+  waits for the handlers still to come.
+- **DeferredDestroyer test:** the test's own allocator passed
+  `aligned_alloc` an alignment below a pointer's, which macOS rejects.

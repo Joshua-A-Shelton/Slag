@@ -397,6 +397,8 @@ void testPassTimings(slag::Backend backend)
                 CHECK(timing.beginNs + slack >= submitted[frame - 2]);
                 CHECK(timing.endNs <= waited + slack);
             }
+            CHECK(timings[0].endNs > timings[0].beginNs);
+            CHECK(timings[2].endNs > timings[2].beginNs);
             CHECK(timings[1].queue == slag::CommandQueueType::Graphics);
             CHECK(timings[1].endNs <= timings[2].beginNs + slack); // in order on one queue
         }

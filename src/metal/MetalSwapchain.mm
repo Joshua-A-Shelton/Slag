@@ -332,13 +332,13 @@ uint32_t presentModes(const GraphicsDeviceCommon*, const NativeWindow& window, s
     return 2;
 }
 
-// CAEDRMetadata's HDR10 form takes H.265's mastering display colour volume
-// (D.2.28) and content light level (D.2.35) messages, big-endian.
 bool transparentSwapchain(const GraphicsDeviceCommon*, const NativeWindow& window)
 {
     return layerOf(window) != nil;
 }
 
+// CAEDRMetadata's HDR10 form takes H.265's mastering display colour volume
+// (D.2.28) and content light level (D.2.35) messages, big-endian.
 void setHdrMetadata(SwapchainCommon* object, const HdrMetadata& metadata)
 {
     auto* swapchain = static_cast<SwapchainImpl*>(object);

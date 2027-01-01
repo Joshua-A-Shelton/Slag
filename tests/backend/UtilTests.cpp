@@ -11,6 +11,7 @@
 #include <slag/util/DeferredDestroyer.h>
 #include <slag/util/DescriptorAllocator.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 
@@ -65,6 +66,8 @@ void* countedAllocate(size_t size, size_t alignment, void* userData)
 #ifdef _WIN32
     return _aligned_malloc(size, alignment);
 #else
+    // macOS rejects alignments below a pointer's.
+    alignment = std::max(alignment, sizeof(void*));
     return std::aligned_alloc(alignment, (size + alignment - 1) / alignment * alignment);
 #endif
 }
