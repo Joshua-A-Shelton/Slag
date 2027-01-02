@@ -367,7 +367,7 @@ Accepted decisions live in `docs/decisions/`.
   the Metal backend on, push constants and root constant buffers that Metal
   lays out differently from D3D12 fail the build, unless
   `ALLOW_LAYOUT_DIFFERENCES` is given (ADR 0034 has the rule to follow).
-  Tested with Slang 2026.18.2.
+  Tested with Slang 2026.24.2.
 - Slag implements its own Vulkan loader (per-device function tables, no
   link-time dependency on `vulkan-1`), its own memory sub-allocator for both
   backends, and its own SPIR-V input reflection.
