@@ -5,7 +5,7 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 Versions restarted at 0.x on 2027-01-01, as the API is still changing.
 0.1.0 to 0.2.2 were first tagged 1.0.0 to 1.1.2 (ADR 0070).
 
-## Unreleased
+## 0.3.1 — 2027-01-02
 
 ### Changed
 

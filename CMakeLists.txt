@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(Slag
-    VERSION 0.3.0
+    VERSION 0.3.1
     DESCRIPTION "Thin, low-level abstraction over D3D12 and Vulkan"
     LANGUAGES CXX)
 
