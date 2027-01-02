@@ -486,6 +486,12 @@ and changed:
   only for the first commit that uses an `MTL4CommitOptions`, and Slag
   reused one per queue. Each submit now makes its own, and `shutdown()`
   waits for the handlers still to come.
+- **Lost devices left waits hanging** (2027-01-02). Nothing in Metal
+  says a failed device's events still complete, and the cause was dropped. The
+  handler now passes the error on, and wakes every blocked wait: semaphores,
+  `waitIdle`, `waitForNextFrame`, and shutdown's wait for handlers (ADR
+  0054). Handlers reach the device through a link that shutdown cuts, as a
+  lost device's may run after it.
 - **Calibrations drifted after sleep.** Metal's CPU timestamp is Mach
   absolute time, which stops while the Mac sleeps, and `steady_clock`
   doesn't: after a 30-second sleep, GPU times came out 25.7 s early.

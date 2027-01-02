@@ -46,6 +46,23 @@ TEST_CASE("semaphores")
     CHECK_VALIDATION(f, "use of a destroyed Semaphore", f.device->destroy(semaphore));
 }
 
+TEST_CASE("a lost device")
+{
+    ValidationFixture f;
+    Semaphore* semaphore = f.device->createSemaphore({.initialValue = 3}).value();
+    REQUIRE(semaphore);
+    CHECK_VALIDATION(f, "was lost: a cause", (void)reportDeviceLost(f.common, ": a cause"));
+    CHECK_NO_VALIDATION(f, (void)reportDeviceLost(f.common, ": another")); // only the first
+    CHECK(f.device->status() == Status::DeviceLost);
+    CHECK_NO_VALIDATION(f, CHECK(semaphore->value() == UINT64_MAX));
+    CHECK_NO_VALIDATION(f, CHECK(semaphore->signal(4).status() == Status::DeviceLost));
+    CHECK_NO_VALIDATION(f, CHECK(semaphore->wait(4, UINT64_MAX).status() == Status::DeviceLost));
+    f.device->destroy(semaphore);
+    f.device->shutdown();
+    CHECK(f.device->initialize({}).status() == Status::Ok);
+    CHECK(f.device->status() == Status::Ok);
+}
+
 TEST_CASE("shutting down with a defragmentation pass open")
 {
     ValidationFixture f;

@@ -206,6 +206,8 @@ constexpr VkTimeDomainKHR hostTimeDomain = VK_TIME_DOMAIN_CLOCK_MONOTONIC_KHR;
 // list the swapchain wait on it (ADR 0057).
 VkSemaphore acquireSemaphore(SwapchainCommon* swapchain);
 
+// reportDeviceLost, saying where to find the cause: VK_ERROR_DEVICE_LOST has none.
+Status deviceLost(GraphicsDeviceImpl& device);
 // VkResult to Status; marks the device lost on VK_ERROR_DEVICE_LOST.
 Status toStatus(GraphicsDeviceImpl& device, VkResult result);
 // ADR 0049's layout mapping, for barriers Slag records itself.

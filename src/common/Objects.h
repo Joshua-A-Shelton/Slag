@@ -437,8 +437,8 @@ struct SemaphoreCommon : Semaphore, ObjectRecord
 };
 
 // Marks the device lost the first time a backend sees it, and returns
-// DeviceLost (ADR 0054).
-Status reportDeviceLost(GraphicsDeviceCommon* device);
+// DeviceLost (ADR 0054). `detail` ends the message, such as ": the cause".
+Status reportDeviceLost(GraphicsDeviceCommon* device, const char* detail = "");
 
 // Fills the shared fields; backends call this first when creating an instance.
 void initInstanceCommon(InstanceCommon& instance, const InstanceDesc& desc, const BackendInfo& backend,

@@ -71,6 +71,7 @@ Result<void> GraphicsDevice::initialize(const GraphicsDeviceInitDesc& desc)
         return Status::Unsupported; // reported above; initializing again would leak the first
     }
 
+    self->lost = false; // before the backend starts, so a loss while it does counts
     Result<void> result = SLAG_DISPATCH(self, initializeDevice)(self, desc);
     if (result)
     {
@@ -81,7 +82,6 @@ Result<void> GraphicsDevice::initialize(const GraphicsDeviceInitDesc& desc)
             return Status::OutOfHostMemory;
         }
         self->initialized = true;
-        self->lost = false;
         self->resourceHeapSize = desc.resourceHeapSize;
         self->samplerHeapSize = desc.samplerHeapSize;
 #ifdef SLAG_VALIDATION
@@ -213,13 +213,13 @@ void GraphicsDevice::setUserData(uint64_t value)
     common(this)->userData = value;
 }
 
-Status reportDeviceLost(GraphicsDeviceCommon* device)
+Status reportDeviceLost(GraphicsDeviceCommon* device, const char* detail)
 {
     bool wasLost = device->lost.exchange(true);
     if (!wasLost)
     {
         logMessage(messageSink(device->instance), MessageSeverity::Error, MessageSource::Slag,
-                   "slag: device \"%s\" was lost", device->info.name);
+                   "slag: device \"%s\" was lost%s", device->info.name, detail);
         // One message with everything the backend collected (ADR 0014).
         constexpr size_t reportSize = 16384;
         auto* report = static_cast<char*>(
@@ -259,6 +259,11 @@ uint64_t Semaphore::value() const
 {
     SLAG_CHECK_LIVE_THIS(SemaphoreCommon, "Semaphore", "Semaphore::value");
     auto* self = static_cast<const SemaphoreCommon*>(this);
+    if (self->device->lost)
+    {
+        // As D3D12 fences read then, so everything waited for counts as done (ADR 0054).
+        return UINT64_MAX;
+    }
     return SLAG_DISPATCH(self, semaphoreValue)(self);
 }
 
@@ -266,9 +271,14 @@ Result<void> Semaphore::signal(uint64_t value)
 {
     SLAG_CHECK_LIVE_THIS(SemaphoreCommon, "Semaphore", "Semaphore::signal");
     auto* self = static_cast<SemaphoreCommon*>(this);
+    if (self->device->lost)
+    {
+        return Status::DeviceLost;
+    }
 #ifdef SLAG_VALIDATION
     uint64_t current = SLAG_DISPATCH(self, semaphoreValue)(self);
-    SLAG_VALIDATE(self->device->instance, value > current, "Semaphore::signal",
+    // Reading the value can be what finds the device lost; it's UINT64_MAX then.
+    SLAG_VALIDATE(self->device->instance, value > current || self->device->lost, "Semaphore::signal",
                   "values must strictly increase (current %llu, signaled %llu)",
                   static_cast<unsigned long long>(current), static_cast<unsigned long long>(value));
 #endif

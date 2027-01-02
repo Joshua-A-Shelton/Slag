@@ -411,8 +411,15 @@ Result<void> waitForNextFrame(SwapchainCommon* object, uint64_t timeoutNs)
     DWORD timeout = timeoutNs == UINT64_MAX    ? INFINITE
                     : milliseconds >= INFINITE ? INFINITE - 1
                                                : static_cast<DWORD>(milliseconds);
-    DWORD waited = WaitForSingleObjectEx(swapchain->frameLatencyWaitable, timeout, TRUE);
-    if (waited != WAIT_OBJECT_0)
+    auto& device = *static_cast<GraphicsDeviceImpl*>(swapchain->device);
+    // The lost device's event is first, as the lowest index wins when both are set.
+    HANDLE handles[] = {device.lostEvent, swapchain->frameLatencyWaitable};
+    DWORD waited = WaitForMultipleObjectsEx(2, handles, FALSE, timeout, TRUE);
+    if (waited == WAIT_OBJECT_0)
+    {
+        return removedStatus(device);
+    }
+    if (waited != WAIT_OBJECT_0 + 1)
     {
         return waited == WAIT_TIMEOUT ? Status::Timeout : Status::Unsupported;
     }

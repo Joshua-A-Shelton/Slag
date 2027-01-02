@@ -4,6 +4,8 @@
 
 #include <dispatch/dispatch.h>
 
+#include <cstdio>
+
 namespace slag::metal {
 
 Result<SemaphoreCommon*> createSemaphore(GraphicsDeviceCommon* common, const SemaphoreDesc& desc)
@@ -52,6 +54,51 @@ Result<void> signalSemaphore(SemaphoreCommon* object, uint64_t value)
     return {};
 }
 
+void loseDevice(GraphicsDeviceImpl& device, NSError* error)
+{
+    char detail[512];
+    std::snprintf(detail, sizeof(detail), ": %s (%s %ld)", error.localizedDescription.UTF8String,
+                  error.domain.UTF8String, static_cast<long>(error.code));
+    reportDeviceLost(&device, detail);
+    std::lock_guard<std::mutex> lock(device.waitLock);
+    for (BlockedWait* wait = device.blockedWaits; wait; wait = wait->next)
+    {
+        dispatch_semaphore_signal(wait->semaphore);
+    }
+}
+
+Status waitUnlessLost(GraphicsDeviceImpl& device, dispatch_semaphore_t semaphore, size_t count,
+                      dispatch_time_t deadline)
+{
+    BlockedWait wait;
+    wait.semaphore = semaphore;
+    {
+        std::lock_guard<std::mutex> lock(device.waitLock);
+        wait.next = device.blockedWaits;
+        if (wait.next)
+        {
+            wait.next->previous = &wait;
+        }
+        device.blockedWaits = &wait;
+    }
+    // Listed first, then checked: a loss before this is seen here, and a
+    // later one signals the semaphore.
+    Status status = Status::Ok;
+    for (size_t taken = 0; taken < count && status == Status::Ok && !device.lost; ++taken)
+    {
+        status = dispatch_semaphore_wait(semaphore, deadline) == 0 ? Status::Ok : Status::Timeout;
+    }
+    {
+        std::lock_guard<std::mutex> lock(device.waitLock);
+        (wait.previous ? wait.previous->next : device.blockedWaits) = wait.next;
+        if (wait.next)
+        {
+            wait.next->previous = wait.previous;
+        }
+    }
+    return device.lost ? Status::DeviceLost : status;
+}
+
 // Metal can wait on one event at a time; the listener lets one wait cover
 // several, for all of them or any one.
 Result<void> waitSemaphores(GraphicsDeviceCommon* common, std::span<const SemaphoreValue> values, WaitMode mode,
@@ -88,15 +135,8 @@ Result<void> waitSemaphores(GraphicsDeviceCommon* common, std::span<const Semaph
         dispatch_time_t deadline = timeoutNs == UINT64_MAX
                                        ? DISPATCH_TIME_FOREVER
                                        : dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(timeoutNs));
-        for (size_t i = 0; i < needed; ++i)
-        {
-            if (dispatch_semaphore_wait(signalled, deadline) != 0)
-            {
-                return Status::Timeout;
-            }
-        }
+        return waitUnlessLost(device, signalled, needed, deadline);
     }
-    return {};
 }
 
 } // namespace slag::metal

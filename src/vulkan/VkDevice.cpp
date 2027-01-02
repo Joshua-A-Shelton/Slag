@@ -166,6 +166,13 @@ void destroyQueues(GraphicsDeviceImpl& device)
 
 } // namespace
 
+Status deviceLost(GraphicsDeviceImpl& device)
+{
+    // The crash report follows when diagnostics are on (ADR 0014).
+    bool hint = device.deviceFault && !device.instance->crashDiagnostics;
+    return reportDeviceLost(&device, hint ? "; turn on InstanceDesc::crashDiagnostics for the cause" : "");
+}
+
 Status toStatus(GraphicsDeviceImpl& device, VkResult result)
 {
     switch (result)
@@ -179,7 +186,7 @@ Status toStatus(GraphicsDeviceImpl& device, VkResult result)
     case VK_ERROR_OUT_OF_DATE_KHR:
         return Status::OutOfDate;
     case VK_ERROR_DEVICE_LOST:
-        return reportDeviceLost(&device);
+        return deviceLost(device);
     case VK_ERROR_OUT_OF_HOST_MEMORY:
         return Status::OutOfHostMemory;
     case VK_ERROR_OUT_OF_DEVICE_MEMORY:

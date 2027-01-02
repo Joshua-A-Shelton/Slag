@@ -405,9 +405,11 @@ Result<void> waitForNextFrame(SwapchainCommon* object, uint64_t timeoutNs)
                                    : dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(timeoutNs));
     while (swapchain->presentedSeen < target)
     {
-        if (dispatch_semaphore_wait(swapchain->presented, deadline) != 0)
+        Status status =
+            waitUnlessLost(*static_cast<GraphicsDeviceImpl*>(swapchain->device), swapchain->presented, 1, deadline);
+        if (status != Status::Ok)
         {
-            return Status::Timeout;
+            return status;
         }
         ++swapchain->presentedSeen;
     }

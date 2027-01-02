@@ -11,6 +11,7 @@ add_executable(slag_backend_tests
     CopyTests.cpp
     DefragmentationTests.cpp
     DescriptorTests.cpp
+    DeviceLossTests.cpp
     DeviceTests.cpp
     InstanceTests.cpp
     MemoryTests.cpp
@@ -22,9 +23,11 @@ add_executable(slag_backend_tests
     TextureTests.cpp
     UtilTests.cpp)
 target_link_libraries(slag_backend_tests PRIVATE slag::slag doctest::doctest)
+# DeviceLossTests.cpp uses internals: a lost device can't be had otherwise.
+target_include_directories(slag_backend_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 if(SLAG_BACKEND_METAL)
-    # slag/native/Metal.h is Objective-C++.
-    set_source_files_properties(NativeTests.cpp PROPERTIES LANGUAGE OBJCXX COMPILE_OPTIONS "-fobjc-arc")
+    # slag/native/Metal.h and the Metal backend's header are Objective-C++.
+    set_source_files_properties(NativeTests.cpp DeviceLossTests.cpp PROPERTIES LANGUAGE OBJCXX COMPILE_OPTIONS "-fobjc-arc")
 endif()
 if(SLAG_BUILD_RENDERGRAPH)
     find_package(Threads REQUIRED)

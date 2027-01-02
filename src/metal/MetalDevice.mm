@@ -4,6 +4,9 @@
 #include "common/Logging.h"
 #include "metal/MetalBackend.h"
 
+@implementation SlagDeviceLink
+@end
+
 namespace slag::metal {
 
 namespace {
@@ -25,16 +28,36 @@ id<MTLBuffer> newSharedBuffer(id<MTLDevice> device, uint64_t size, NSString* lab
 
 void destroyQueues(GraphicsDeviceImpl& device)
 {
+    // The handlers still to come use the device, so wait for them. Once it's
+    // lost some may never run; cutting the link makes late ones harmless.
     for (Vector<CommandQueue*>& queues : device.queues)
     {
         for (CommandQueue* object : queues)
         {
             auto* queue = static_cast<CommandQueueImpl*>(object);
-            if (queue->pendingCommits)
+            if (queue->pendingCommits && dispatch_group_wait(queue->pendingCommits, DISPATCH_TIME_NOW) != 0)
             {
-                dispatch_group_wait(queue->pendingCommits, DISPATCH_TIME_FOREVER);
+                dispatch_semaphore_t done = dispatch_semaphore_create(0);
+                dispatch_group_notify(queue->pendingCommits, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+                  dispatch_semaphore_signal(done);
+                });
+                (void)waitUnlessLost(device, done, 1, DISPATCH_TIME_FOREVER);
             }
-            device.instance->allocator.destroy(queue);
+        }
+    }
+    if (device.link)
+    {
+        @synchronized(device.link)
+        {
+            device.link->device = nullptr;
+        }
+        device.link = nil;
+    }
+    for (Vector<CommandQueue*>& queues : device.queues)
+    {
+        for (CommandQueue* object : queues)
+        {
+            device.instance->allocator.destroy(static_cast<CommandQueueImpl*>(object));
         }
         queues.clear();
     }
@@ -131,6 +154,9 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
             return Status::OutOfDeviceMemory;
         }
 
+        device.link = [SlagDeviceLink new];
+        device.link->device = &device;
+
         // Queues (ADRs 0009, 0054). Every Metal queue runs any kind of work, so
         // each Slag queue gets its own; nothing is shared or locked.
         const uint32_t requested[3] = {desc.graphicsQueueCount, desc.computeQueueCount, desc.copyQueueCount};
@@ -151,13 +177,19 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
                 queue->commitList = Vector<void*>(&instance.allocator);
                 // Any command buffer error stops the device, as D3D12 device
                 // removal does (ADR 0054).
-                GraphicsDeviceImpl* owner = &device;
+                SlagDeviceLink* link = device.link;
                 dispatch_group_t pending = dispatch_group_create();
                 queue->pendingCommits = pending;
                 queue->commitFeedback = ^(id<MTL4CommitFeedback> feedback) {
                   if (feedback.error)
                   {
-                      reportDeviceLost(owner);
+                      @synchronized(link)
+                      {
+                          if (link->device)
+                          {
+                              loseDevice(*link->device, feedback.error);
+                          }
+                      }
                   }
                   dispatch_group_leave(pending);
                 };
@@ -242,14 +274,20 @@ Result<void> queueWaitIdle(CommandQueueCommon* common)
     {
         return {}; // a queue whose creation failed during initialize
     }
+    auto& device = *static_cast<GraphicsDeviceImpl*>(queue->device);
+    if (device.lost)
+    {
+        return Status::DeviceLost; // shutdown comes here with the device lost
+    }
     uint64_t value = ++queue->idleValue;
     [queue->queue signalEvent:queue->idleEvent value:value];
-    // Without a timeout this only fails if the event never signals.
-    if (![queue->idleEvent waitUntilSignaledValue:value timeoutMS:UINT64_MAX])
-    {
-        return Status::DeviceLost;
-    }
-    return {};
+    dispatch_semaphore_t idle = dispatch_semaphore_create(0);
+    [queue->idleEvent notifyListener:device.eventListener
+                             atValue:value
+                               block:^(id<MTLSharedEvent>, uint64_t) {
+                                 dispatch_semaphore_signal(idle);
+                               }];
+    return waitUnlessLost(device, idle, 1, DISPATCH_TIME_FOREVER);
 }
 
 } // namespace slag::metal

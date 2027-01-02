@@ -83,6 +83,10 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     ID3D12Device12* device = nullptr;
     ID3D12InfoQueue1* infoQueue = nullptr;
     DWORD messageCookie = 0;
+    // D3D12 completes every fence when it removes the device, so this event
+    // is set then, for waits on something other than a fence.
+    ID3D12Fence* lostFence = nullptr;
+    HANDLE lostEvent = nullptr;
     ID3D12RootSignature* rootSignature = nullptr; // the fixed layout (ADR 0003)
     DescriptorHeap resourceHeap;
     DescriptorHeap samplerHeap;
@@ -223,6 +227,9 @@ void freeGroup(CpuDescriptorPool& pool, D3D12_CPU_DESCRIPTOR_HANDLE handle);
 
 D3D12_COMPARISON_FUNC toComparisonFunc(CompareOp op);
 
+// DeviceLost, marking the device lost, if D3D12 has removed it for any
+// reason; otherwise Ok.
+Status removedStatus(GraphicsDeviceImpl& device);
 // HRESULT to Status; marks the device lost on removal.
 Status toStatus(GraphicsDeviceImpl& device, HRESULT result);
 // ADR 0049's layout mapping, for barriers Slag records itself.

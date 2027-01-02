@@ -5,6 +5,20 @@ Slag follows semantic versioning (ADR 0070). There is no stable ABI.
 Versions restarted at 0.x on 2027-01-01, as the API is still changing.
 0.1.0 to 0.2.2 were first tagged 1.0.0 to 1.1.2 (ADR 0070).
 
+## Unreleased
+
+### Changed
+
+- The message for a lost device says why, on D3D12 and Metal (ADR 0054).
+
+### Fixed
+
+- Metal: waits end with `DeviceLost` when the device is lost, instead of
+  hanging.
+- D3D12: `waitForNextFrame` ends when the device is lost.
+- After a loss, `Semaphore::value()` returns `UINT64_MAX` on every backend,
+  and `signal()` no longer reports a validation error.
+
 ## 0.3.0 — 2027-01-01
 
 ### Added

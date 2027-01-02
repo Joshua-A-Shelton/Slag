@@ -1,6 +1,6 @@
 // Entry points that do nothing on Metal (ADR 0074): slot poisoning is
 // D3D12's (ADR 0031), and Metal reports nothing more about a lost device
-// than the command buffer error already logged.
+// than the error in the message reportDeviceLost already sent.
 
 #include "metal/MetalBackend.h"
 

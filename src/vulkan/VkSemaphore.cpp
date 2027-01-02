@@ -45,7 +45,7 @@ uint64_t semaphoreValue(const SemaphoreCommon* object)
     if (result == VK_ERROR_DEVICE_LOST)
     {
         // D3D12 fences read UINT64_MAX once the device is lost; match that (ADR 0054).
-        reportDeviceLost(&device);
+        (void)deviceLost(device);
         return UINT64_MAX;
     }
     return value;

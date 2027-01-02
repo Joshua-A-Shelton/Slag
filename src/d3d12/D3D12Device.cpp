@@ -110,7 +110,41 @@ void destroyQueues(GraphicsDeviceImpl& device)
     }
 }
 
+Status deviceLost(GraphicsDeviceImpl& device, HRESULT result)
+{
+    // The device's own reason says more than the failed call's, when it has one.
+    HRESULT reason = device.device ? device.device->GetDeviceRemovedReason() : result;
+    if (SUCCEEDED(reason))
+    {
+        reason = result;
+    }
+    switch (reason)
+    {
+    case DXGI_ERROR_DEVICE_HUNG:
+        // NVIDIA reports page faults as hangs too (ADR 0014).
+        return reportDeviceLost(&device, ": the GPU hung or faulted (DXGI_ERROR_DEVICE_HUNG)");
+    case DXGI_ERROR_DEVICE_REMOVED:
+        return reportDeviceLost(&device, ": the GPU was removed or its driver was updated (DXGI_ERROR_DEVICE_REMOVED)");
+    case DXGI_ERROR_DEVICE_RESET:
+        return reportDeviceLost(&device, ": the GPU was reset (DXGI_ERROR_DEVICE_RESET)");
+    case DXGI_ERROR_DRIVER_INTERNAL_ERROR:
+        return reportDeviceLost(&device, ": the driver had an internal error (DXGI_ERROR_DRIVER_INTERNAL_ERROR)");
+    default:
+    {
+        char detail[16];
+        std::snprintf(detail, sizeof(detail), ": 0x%08lx", static_cast<unsigned long>(reason));
+        return reportDeviceLost(&device, detail);
+    }
+    }
+}
+
 } // namespace
+
+Status removedStatus(GraphicsDeviceImpl& device)
+{
+    HRESULT reason = device.device->GetDeviceRemovedReason();
+    return SUCCEEDED(reason) ? Status::Ok : deviceLost(device, reason);
+}
 
 Status toStatus(GraphicsDeviceImpl& device, HRESULT result)
 {
@@ -124,7 +158,7 @@ Status toStatus(GraphicsDeviceImpl& device, HRESULT result)
     case DXGI_ERROR_DEVICE_HUNG:
     case DXGI_ERROR_DEVICE_RESET:
     case DXGI_ERROR_DRIVER_INTERNAL_ERROR:
-        return reportDeviceLost(&device);
+        return deviceLost(device, result);
     case E_OUTOFMEMORY:
         return Status::OutOfDeviceMemory;
     default:
@@ -165,6 +199,20 @@ Result<void> initializeDevice(GraphicsDeviceCommon* common, const GraphicsDevice
     {
         device.infoQueue->RegisterMessageCallback(debugMessage, D3D12_MESSAGE_CALLBACK_FLAG_NONE,
                                                   static_cast<InstanceCommon*>(&instance), &device.messageCookie);
+    }
+
+    device.lostEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr); // stays set
+    result = device.lostEvent ? device.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&device.lostFence))
+                              : E_OUTOFMEMORY;
+    if (SUCCEEDED(result))
+    {
+        result = device.lostFence->SetEventOnCompletion(UINT64_MAX, device.lostEvent);
+    }
+    if (FAILED(result))
+    {
+        Status status = toStatus(device, result);
+        shutdownDevice(&device);
+        return status;
     }
 
     // Queues: every Slag queue is its own D3D12 queue (ADR 0009).
@@ -335,7 +383,13 @@ void shutdownDevice(GraphicsDeviceCommon* common)
         device.infoQueue->UnregisterMessageCallback(device.messageCookie);
         release(device.infoQueue);
     }
+    release(device.lostFence);
     release(device.device);
+    if (device.lostEvent)
+    {
+        CloseHandle(device.lostEvent); // after the fence that sets it
+        device.lostEvent = nullptr;
+    }
     device.initialized = false;
 }
 
@@ -403,11 +457,7 @@ Result<void> queueWaitIdle(CommandQueueCommon* common)
         // completes every fence (UINT64_MAX).
         result = queue->idleFence->SetEventOnCompletion(value, nullptr);
     }
-    if (SUCCEEDED(result))
-    {
-        result = device.device->GetDeviceRemovedReason();
-    }
-    return toStatus(device, result);
+    return SUCCEEDED(result) ? removedStatus(device) : toStatus(device, result);
 }
 
 } // namespace slag::d3d12

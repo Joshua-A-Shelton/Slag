@@ -39,7 +39,7 @@ uint64_t semaphoreValue(const SemaphoreCommon* object)
     {
         // Fences read UINT64_MAX once the device is lost (ADR 0054).
         auto& device = *static_cast<GraphicsDeviceImpl*>(semaphore->device);
-        (void)toStatus(device, device.device->GetDeviceRemovedReason());
+        (void)removedStatus(device);
     }
     return value;
 }
@@ -93,7 +93,7 @@ Result<void> waitSemaphores(GraphicsDeviceCommon* common, std::span<const Semaph
     CloseHandle(event);
     if (status == Status::Ok)
     {
-        status = toStatus(device, device.device->GetDeviceRemovedReason());
+        status = removedStatus(device);
     }
     return status;
 }

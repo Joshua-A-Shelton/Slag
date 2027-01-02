@@ -30,6 +30,29 @@ struct InstanceImpl : InstanceCommon
 // 256 KB (Metal feature set tables).
 constexpr uint32_t occlusionQueryCount = 256 * 1024 / 8;
 
+struct GraphicsDeviceImpl;
+
+// One blocked wait, on its thread's stack.
+struct BlockedWait
+{
+    dispatch_semaphore_t semaphore = nil;
+    BlockedWait* next = nullptr;
+    BlockedWait* previous = nullptr;
+};
+
+} // namespace slag::metal
+
+// How commit feedback handlers reach the device: shutdown clears `device`
+// under @synchronized, as a lost device's handlers may run after it.
+@interface SlagDeviceLink : NSObject
+{
+@public
+    slag::metal::GraphicsDeviceImpl* device;
+}
+@end
+
+namespace slag::metal {
+
 // Objective-C members are released by ARC when the object is destroyed.
 struct GraphicsDeviceImpl : GraphicsDeviceCommon
 {
@@ -47,6 +70,11 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     std::mutex residencyLock; // the set isn't thread-safe; create/destroy are (ADR 0068)
     // Wakes waitSemaphores when a semaphore reaches a value.
     MTLSharedEventListener* eventListener = nil;
+    // Waits blocked right now. Metal may complete nothing once a device is lost,
+    // so loseDevice wakes them (ADR 0054); waitLock guards the list.
+    BlockedWait* blockedWaits = nullptr;
+    std::mutex waitLock;
+    SlagDeviceLink* link = nil;
     id<MTL4Compiler> compiler = nil; // builds every pipeline
     // Texture and typed buffer slots: one lightweight view per resource heap
     // slot, whose MTLResourceID goes in the heap entry. Nothing to release
@@ -66,6 +94,14 @@ struct GraphicsDeviceImpl : GraphicsDeviceCommon
     // nothing reads them.
     id<MTLBuffer> timestampWork = nil;
 };
+
+// Marks the device lost with Metal's error as the cause, and wakes every
+// blocked wait.
+void loseDevice(GraphicsDeviceImpl& device, NSError* error);
+// Takes `count` signals from the semaphore: Ok, Timeout at the deadline, or
+// DeviceLost once the device is lost.
+Status waitUnlessLost(GraphicsDeviceImpl& device, dispatch_semaphore_t semaphore, size_t count,
+                      dispatch_time_t deadline);
 
 struct TextureImpl : TextureCommon
 {
@@ -141,8 +177,8 @@ struct CommandQueueImpl : CommandQueueCommon
     // Reports a lost device. Each commit needs its own MTL4CommitOptions:
     // Metal calls the handler only for the first commit that uses one.
     void (^commitFeedback)(id<MTL4CommitFeedback>) = nil;
-    // Commits whose handler hasn't run; shutdown waits for them, since the
-    // handler uses the device.
+    // Commits whose handler hasn't run; shutdown waits for them, unless the
+    // device is lost, when some may never run.
     dispatch_group_t pendingCommits = nil;
     // The command buffers of one submit (bridged, unretained), kept across
     // submits so they don't allocate after warm-up.
